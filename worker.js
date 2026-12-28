@@ -139,7 +139,7 @@ function dailyInfo(w) {
 // ───────── 진행 중인 판 (블랙잭·딜러 러시안룰렛·야추 1인) ─────────
 async function gsGet(uid, game) {
   const r = await ENV.DB.prepare('SELECT ver, data FROM gstate WHERE uid = ? AND game = ?').bind(uid, game).first();
-  return r ? { ver: r.ver, data: JSON.parse(r.data) } : null;
+  return r ? { ver: r.ver, data: JSON.parse(r.data), raw: r.data } : null;
 }
 // ver 가 0 이면 새로 만들기, 아니면 그 버전일 때만 고침. 성공하면 새 버전(실패 0)
 async function gsSet(uid, game, data, ver) {
@@ -412,11 +412,11 @@ async function master(q, store, read) {
 }
 
 // ───────── 카지노 게임 (결과는 모두 서버에서 정함) ─────────
+const HOUSE_WIN_MULT = 2; // 러시안룰렛을 제외한 딜러/1인전 승리 지급 배수 (원금 포함)
 const DEALER_DAY = 6; // 딜러와 하는 러시안룰렛은 하루 6번 (한국 시간 기준)
 
-// 슬롯머신: 릴 3개, 가운데 줄 한 줄. 3개 같으면 해당 배수, 체리 2개면 2배 (원금 포함 돌려받는 배수)
+// 슬롯머신: 릴 3개, 가운데 줄 한 줄. 3개 같거나 체리 2개면 2배 (원금 포함 돌려받는 배수)
 const REEL = [['cherry', 26], ['lemon', 22], ['bell', 17], ['star', 12], ['diamond', 7], ['seven', 3]];
-const PAY3 = { cherry: 6, lemon: 10, bell: 15, star: 30, diamond: 75, seven: 250 };
 const REEL_TOTAL = REEL.reduce((a, [, w]) => a + w, 0);
 function pickSymbol() {
   let r = randomInt(REEL_TOTAL);
@@ -424,11 +424,11 @@ function pickSymbol() {
   return REEL[0][0];
 }
 function slotMult(reels) {
-  if (reels[0] === reels[1] && reels[1] === reels[2]) return PAY3[reels[0]];
-  return reels.filter(s => s === 'cherry').length === 2 ? 2 : 0;
+  if (reels[0] === reels[1] && reels[1] === reels[2]) return HOUSE_WIN_MULT;
+  return reels.filter(s => s === 'cherry').length === 2 ? HOUSE_WIN_MULT : 0;
 }
 
-// 블랙잭: 6덱, 딜러는 17에서 멈춤, 블랙잭은 3:2, 더블다운 가능 (스플릿·인슈어런스 없음)
+// 블랙잭: 6덱, 딜러는 17에서 멈춤, 블랙잭도 승리 시 2배, 더블다운 가능 (스플릿·인슈어런스 없음)
 const cardRank = c => c % 13 + 1;
 function handVal(cards) {
   let t = 0, a = 0;
@@ -454,7 +454,7 @@ async function bjFinish(mine, cur, g, forced) {
   let result, payout = 0;
   if (forced) { result = forced.result; payout = forced.payout; }
   else if (pv > 21) result = 'bust';
-  else if (dv > 21 || pv > dv) { result = 'win'; payout = g.bet * 2; }
+  else if (dv > 21 || pv > dv) { result = 'win'; payout = g.bet * HOUSE_WIN_MULT; }
   else if (pv === dv) { result = 'push'; payout = g.bet; }
   else result = 'lose';
   if (cur && !(await gsDel(mine, 'bj', cur.ver))) return null;
@@ -466,11 +466,11 @@ async function bjFinish(mine, cur, g, forced) {
 const RL_RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
 const rlColor = n => n === 0 ? 'green' : RL_RED.has(n) ? 'red' : 'black';
 const RL_TYPES = {
-  red: n => RL_RED.has(n) ? 2 : 0, black: n => n > 0 && !RL_RED.has(n) ? 2 : 0,
-  odd: n => n > 0 && n % 2 === 1 ? 2 : 0, even: n => n > 0 && n % 2 === 0 ? 2 : 0,
-  low: n => n >= 1 && n <= 18 ? 2 : 0, high: n => n >= 19 ? 2 : 0,
-  d1: n => n >= 1 && n <= 12 ? 3 : 0, d2: n => n >= 13 && n <= 24 ? 3 : 0, d3: n => n >= 25 ? 3 : 0,
-  c1: n => n > 0 && n % 3 === 1 ? 3 : 0, c2: n => n > 0 && n % 3 === 2 ? 3 : 0, c3: n => n > 0 && n % 3 === 0 ? 3 : 0,
+  red: n => RL_RED.has(n), black: n => n > 0 && !RL_RED.has(n),
+  odd: n => n > 0 && n % 2 === 1, even: n => n > 0 && n % 2 === 0,
+  low: n => n >= 1 && n <= 18, high: n => n >= 19,
+  d1: n => n >= 1 && n <= 12, d2: n => n >= 13 && n <= 24, d3: n => n >= 25,
+  c1: n => n > 0 && n % 3 === 1, c2: n => n > 0 && n % 3 === 2, c3: n => n > 0 && n % 3 === 0,
 };
 
 // 야추 1인: 점수표 한 칸씩의 값이 말이 되는지 확인 (주사위는 화면에서 굴려서, 서버는 점수표만 확인)
@@ -518,7 +518,7 @@ async function playGame(act, q, me, mine) {
     const g = { bet, deck, p: [p1, p2], d: [d1, d2], dbl: false };
     const pn = isNatural(g.p), dn = isNatural(g.d);
     if (pn || dn) { // 처음 두 장이 블랙잭이면 바로 끝
-      const forced = pn && dn ? { result: 'push', payout: bet } : pn ? { result: 'blackjack', payout: bet + Math.floor(bet * 3 / 2) } : { result: 'lose', payout: 0 };
+      const forced = pn && dn ? { result: 'push', payout: bet } : pn ? { result: 'blackjack', payout: bet * HOUSE_WIN_MULT } : { result: 'lose', payout: 0 };
       const r = await bjFinish(mine, null, g, forced);
       await big('블랙잭', r.net);
       return reply({ ...bjView(g, true, r), chips: await chipsOf(mine) });
@@ -549,28 +549,47 @@ async function playGame(act, q, me, mine) {
   }
 
   // ── 섯다 (딜러전): 딜러의 첫 장은 공개 · 동점은 딜러가 이김 · 다이하면 배팅의 절반만 돌려받음 ──
-  if (act === 'sd_state' || act === 'sd_start' || act === 'sd_go' || act === 'sd_die') {
-    const sdView = (g, final, extra = {}) => ({ bet: g.bet, player: g.p, pname: sdRank(g.p).name, dealer: final ? g.d : [g.d[0], -1], dname: final ? sdRank(g.d).name : null, final, ...extra });
+  if (act === 'sd_state' || act === 'sd_start' || act === 'sd_exchange' || act === 'sd_go' || act === 'sd_die') {
+    const sdView = (g, final, extra = {}) => ({ bet: g.bet, player: g.p, pname: sdRank(g.p).name, dealer: final ? g.d : [g.d[0], -1], dname: final ? sdRank(g.d).name : null, exchanged: !!g.exchanged, final, ...extra });
     let cur = await gsGet(mine, 'sd');
     if (act === 'sd_state') return reply({ active: cur ? sdView(cur.data, false) : null, chips: await chipsOf(mine) });
     if (act === 'sd_start') {
       if (cur) return reply({ ...sdView(cur.data, false), resumed: true, chips: await chipsOf(mine) });
       if (!okBet(bet)) return fail(`배팅은 1~${MAX_BET}칩이에요.`);
       if (!(await debit(mine, bet))) return fail('칩이 모자라요.');
-      const d = sdDeck(), g = { bet, p: [d.pop(), d.pop()], d: [d.pop(), d.pop()] };
+      const d = sdDeck(), g = { bet, roundId: randomBytes(12).toString('hex'), p: [d.pop(), d.pop()], d: [d.pop(), d.pop()], pool: d, exchanged: false };
       if (!(await gsSet(mine, 'sd', g, 0))) { await credit(mine, bet); return fail('이미 진행 중인 판이 있어요. 새로 고쳐 주세요.'); }
       return reply({ ...sdView(g, false), chips: await chipsOf(mine) });
     }
     if (!cur) return fail('진행 중인 판이 없어요.');
     const g = cur.data;
+    if (act === 'sd_exchange') {
+      if (g.exchanged) return fail('패 교환은 한 판에 한 번만 가능해요.');
+      if (q.index !== 0 && q.index !== 1) return fail('교환할 패 한 장을 골라 주세요.');
+      // 이전 버전에서 시작한 판도 현재 배분된 패를 제외한 더미로 이어서 진행.
+      g.pool ??= sdDeck().filter(c => !g.p.includes(c) && !g.d.includes(c));
+      if (!g.pool.length) return fail('교환할 패가 없어요.');
+      g.p[q.index] = g.pool.pop(); // 버린 패는 다시 더미에 넣지 않음
+      g.exchanged = true;
+      if (!(await gsSet(mine, 'sd', g, cur.ver))) return fail('패 상태가 바뀌었어요. 다시 확인해 주세요.');
+      return reply({ ...sdView(g, false), chips: await chipsOf(mine) });
+    }
     let result, payout = 0;
     if (act === 'sd_die') { result = 'die'; payout = Math.floor(g.bet / 2); }
     else {
       const w = sdWinners({ p: g.p, d: g.d }, ['p', 'd']);
-      if (w.length === 1 && w[0] === 'p') { result = 'win'; payout = g.bet * 2; } else result = w.length === 2 ? 'tie' : 'lose';
+      if (w.length === 1 && w[0] === 'p') { result = 'win'; payout = g.bet * HOUSE_WIN_MULT; } else result = w.length === 2 ? 'tie' : 'lose';
     }
-    if (!(await gsDel(mine, 'sd', cur.ver))) return fail('이미 끝난 판이에요.');
-    await credit(mine, payout);
+    // 지급과 판 종료를 동일한 D1 트랜잭션에 넣어 둘 중 하나만 반영되지 않도록 함.
+    // 상태 버전과 원본 JSON을 함께 비교해 교환 직후나 새 판과의 경합에서 이중 지급 방지.
+    const db = ENV.DB;
+    const [paid, ended] = await db.batch([
+      db.prepare("UPDATE wallet SET chips = chips + ? WHERE uid = ? AND EXISTS (SELECT 1 FROM gstate WHERE uid = ? AND game = 'sd' AND ver = ? AND data = ?)")
+        .bind(payout, mine, mine, cur.ver, cur.raw),
+      db.prepare("DELETE FROM gstate WHERE uid = ? AND game = 'sd' AND ver = ? AND data = ? AND EXISTS (SELECT 1 FROM wallet WHERE uid = ?)")
+        .bind(mine, cur.ver, cur.raw, mine),
+    ]);
+    if (!changed(paid) || !changed(ended)) return fail('이미 끝난 판이거나 패 상태가 바뀌었어요. 다시 확인해 주세요.');
     await big('섯다', payout - g.bet);
     return reply({ ...sdView(g, act === 'sd_go', { result, payout, net: payout - g.bet }), final: true, dealer: act === 'sd_go' ? g.d : [g.d[0], -1], dname: act === 'sd_go' ? sdRank(g.d).name : null, chips: await chipsOf(mine) });
   }
@@ -591,8 +610,8 @@ async function playGame(act, q, me, mine) {
     let payout = 0;
     const wins = [];
     for (const b of bets) {
-      const m = b.t === 'n' ? (b.v === n ? 36 : 0) : RL_TYPES[b.t](n);
-      if (m) { payout += b.a * m; wins.push({ t: b.t, v: b.v ?? null, a: b.a, pay: b.a * m }); }
+      const matched = b.t === 'n' ? b.v === n : RL_TYPES[b.t](n);
+      if (matched) { const pay = b.a * HOUSE_WIN_MULT; payout += pay; wins.push({ t: b.t, v: b.v ?? null, a: b.a, pay }); }
     }
     await credit(mine, payout);
     await big('룰렛', payout - total);
@@ -656,7 +675,7 @@ async function playGame(act, q, me, mine) {
     const forfeit = q.forfeit === true || !validYz(q.s) || Date.now() - cur.data.at < 25e3; // 너무 빨리 끝낸 판도 인정하지 않음
     const total = forfeit ? 0 : yzTotal(q.s);
     if (!(await gsDel(mine, 'yzs', cur.ver))) return fail('이미 끝난 판이에요.');
-    const bet_ = cur.data.bet, payout = total >= 300 ? bet_ * 2 : total >= 270 ? bet_ : 0;
+    const bet_ = cur.data.bet, payout = total >= 300 ? bet_ * HOUSE_WIN_MULT : total >= 270 ? bet_ : 0;
     await credit(mine, payout);
     await big('야추', payout - bet_);
     return reply({ total, payout, net: payout - bet_, result: total >= 300 ? 'win' : total >= 270 ? 'push' : 'lose', forfeit, chips: await chipsOf(mine) });
@@ -879,8 +898,10 @@ function sdStart(s) {
   s.go = s.at = Date.now();
   const d = sdDeck();
   for (const p of s.players) s.hands[p] = [d.pop(), d.pop()];
+  s.pool = d;
+  s.sdExchanged = [];
   s.dec = {};
-  s.log = '카드를 두 장씩 받았어요. 첫 장은 모두에게 보여요. 승부할지 다이할지 골라요.';
+  s.log = '카드를 두 장씩 받았어요. 한 장을 교환하거나 승부할지 다이할지 골라요.';
 }
 function sdSettle(s) {
   const alive = active(s), goers = alive.filter(p => s.dec[p] === 'go');
@@ -1023,7 +1044,7 @@ function playTiles(s, me, board) {
 }
 // 남의 패와 남은 더미는 보내지 않음
 function view(id, s, me) {
-  const { hands, pool, nonce, seed, scores, began, dec, fin, ...rest } = s;
+  const { hands, pool, nonce, seed, scores, began, dec, fin, sdExchanged, ...rest } = s;
   const out = {
     ...rest, id, me,
     seed: s.status === 'play' && s.players.includes(me) ? seed : undefined,
@@ -1051,6 +1072,7 @@ function view(id, s, me) {
       for (const p of s.players) if (p === me || done) out.totals[p] = handVal(hands[p] || []);
     } else {
       out.decided = Object.fromEntries(s.players.map(p => [p, !!(dec ?? {})[p]]));
+      out.exchanged = (sdExchanged ?? []).includes(me);
       out.dec = s.status === 'done' ? dec : (dec ?? {})[me] ? { [me]: dec[me] } : {};
       out.names = {};
       for (const p of s.players) if (hands[p]?.length === 2 && (p === me || (done && dec[p] === 'go'))) out.names[p] = sdRank(hands[p]).name;
@@ -1224,6 +1246,23 @@ async function rooms(q, me, store, read) {
     s.log = v > 21 ? `${me} 님이 버스트!` : `${me} 님이 카드를 받았어요.`;
     if (v >= 21) { s.fin[me] = true; return bjNext(s), true; }
     s.at = Date.now();
+    return true;
+  }));
+  if (q.do === 'gm_sd_exchange') return answer(await update(id, s => {
+    if (s.game !== 'sd' || s.status !== 'play' || !inRoom(s)) return '진행 중인 판이 아니에요.';
+    if (s.dec[me]) return '승부나 다이를 고른 뒤에는 교환할 수 없어요.';
+    if ((s.sdExchanged ?? []).includes(me)) return '패 교환은 한 판에 한 번만 가능해요.';
+    if (q.index !== 0 && q.index !== 1) return '교환할 패 한 장을 골라 주세요.';
+    // 이전 버전에서 시작한 판도 이미 배분된 모든 패를 제외하고 더미를 복구.
+    if (!Array.isArray(s.sdExchanged)) {
+      const dealt = new Set(Object.values(s.hands).flat());
+      s.pool = sdDeck().filter(c => !dealt.has(c));
+      s.sdExchanged = [];
+    }
+    if (!s.pool.length) return '교환할 패가 없어요.';
+    s.hands[me][q.index] = s.pool.pop();
+    s.sdExchanged.push(me);
+    // 기존 판의 제한시간은 유지한다.
     return true;
   }));
   if (q.do === 'gm_sd') return answer(await update(id, s => {

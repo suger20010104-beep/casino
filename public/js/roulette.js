@@ -4,7 +4,7 @@
   const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
   const colorOf = n => n === 0 ? 'green' : RED.has(n) ? 'red' : 'black';
   const NS = 'http://www.w3.org/2000/svg';
-  const OUT = [['d1', '1~12', '×3'], ['d2', '13~24', '×3'], ['d3', '25~36', '×3'], ['low', '1~18', '×2'], ['even', '짝수', '×2'], ['red', '빨강', '×2'], ['black', '검정', '×2'], ['odd', '홀수', '×2'], ['high', '19~36', '×2']];
+  const OUT = [['d1', '1~12', '×2'], ['d2', '13~24', '×2'], ['d3', '25~36', '×2'], ['low', '1~18', '×2'], ['even', '짝수', '×2'], ['red', '빨강', '×2'], ['black', '검정', '×2'], ['odd', '홀수', '×2'], ['high', '19~36', '×2']];
 
   function wheel() {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-100 -100 200 200');
@@ -52,7 +52,7 @@
     body.append(outs2);
     // 줄 (3줄)
     const cols = el('div', 'outs');
-    for (const [t, label] of [['c1', '1줄 ×3'], ['c2', '2줄 ×3'], ['c3', '3줄 ×3']]) cols.append(mk(t, null, label, 'out'));
+    for (const [t, label] of [['c1', '1줄 ×2'], ['c2', '2줄 ×2'], ['c3', '3줄 ×2']]) cols.append(mk(t, null, label, 'out'));
     body.append(cols);
     cells.get('n0').style.gridColumn = 'span 3';
 
@@ -63,7 +63,7 @@
     act.append(undo, clear);
     const go = el('button', 'btn', '🎡  돌리기', spin);
     body.append(info, act, go);
-    body.append(el('p', 'note', '숫자 한 칸은 ×36, 색·홀짝·1~18·19~36은 ×2, 12칸 구간과 줄은 ×3이에요. 0이 나오면 숫자 0에 건 칩만 이겨요.'));
+    body.append(el('p', 'note', '숫자·색·홀짝·구간·줄 모두 적중한 칸에 건 금액의 2배를 지급해요. 0이 나오면 숫자 0에 건 칩만 이겨요.'));
 
     function place(t, v) {
       if (busy) return;
@@ -97,7 +97,7 @@
       res.textContent = r.n; res.className = 'rlres on ' + r.color;
       paint(r.n); C.setChips(r.chips); C.sfx('stop');
       const colorKo = { red: '빨강', black: '검정', green: '초록' }[r.color];
-      if (r.payout > 0) { msg.className = 'bigmsg win'; msg.textContent = `${r.n} ${colorKo}!\n+${won(r.payout)} 받았어요${r.net < 0 ? ` (순손실 ${won(-r.net)})` : ''}`; C.sfx('win'); if (r.net >= 100) C.confetti(); }
+      if (r.payout > 0) { msg.className = 'bigmsg win'; msg.textContent = `${r.n} ${colorKo}!\n${won(r.payout)} 지급\n순손익 ${r.net >= 0 ? '+' : '−'}${won(Math.abs(r.net))}`; C.sfx('win'); if (r.net >= 100) C.confetti(); }
       else { msg.className = 'bigmsg lose'; msg.textContent = `${r.n} ${colorKo}\n아쉬워요  −${won(r.total)}`; C.sfx('lose'); }
       // 같은 배팅을 그대로 두어 한 번 더 돌리기 쉽게 (칩이 모자라면 비움)
       if (total() > C.state.chips) bets.length = 0;
@@ -105,5 +105,5 @@
     }
     paint();
   }
-  C.games.roulette = { id: 'roulette', name: '룰렛', icon: '🎡', desc: '유럽식 · 숫자 ×36', tag: '싱글', open };
+  C.games.roulette = { id: 'roulette', name: '룰렛', icon: '🎡', desc: '유럽식 · 적중 2배', tag: '싱글', open };
 })();

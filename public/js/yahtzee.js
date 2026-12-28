@@ -52,7 +52,7 @@
     let r;
     try { r = await C.api({ do: 'yzs_end', s: y.s, forfeit: !!forfeit || !y.done }); } catch (e) { hide(); C.toast(e.message); return y.back(); }
     const t = r.forfeit ? 0 : r.total;
-    const text = r.result === 'win' ? `야추 ${t}점!\n+${won(r.net)} (2배)` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (forfeit ? `포기했어요…\n−${won(y.bet)}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(y.bet)}`);
+    const text = r.result === 'win' ? `야추 ${t}점!\n${won(r.payout)} 지급 (2배)\n순이익 +${won(r.net)}` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (forfeit ? `포기했어요…\n−${won(y.bet)}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(y.bet)}`);
     C.sfx(r.result === 'win' ? 'jackpot' : r.result === 'push' ? 'chip' : 'lose'); if (r.result === 'win') C.confetti(50);
     result(text, y.back);
   }
@@ -131,7 +131,7 @@
     function solo_() {
       body.innerHTML = '';
       const p = el('div', 'panel'); body.append(p);
-      p.append(el('p', 'note', '혼자서 13칸을 모두 채워요.\n300점을 넘으면 2배, 270점을 넘으면 건 칩을 돌려받고, 그보다 낮으면 잃어요.\n중간에 나가면 건 칩을 잃어요.'));
+      p.append(el('p', 'note', '혼자서 13칸을 모두 채워요.\n300점 이상이면 원금 포함 2배, 270~299점이면 건 칩을 돌려받고, 그보다 낮으면 잃어요.\n중간에 나가면 건 칩을 잃어요.'));
       C.betInput(p, { goText: '걸고 시작하기', onGo: n => soloStart(n, menu) });
       body.append(el('button', 'btn ghost', '뒤로', menu));
     }

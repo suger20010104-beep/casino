@@ -1,6 +1,6 @@
-// 블랙잭: 딜러는 17에서 멈춤 · 블랙잭 3:2 · 더블다운 가능
+// 블랙잭: 딜러는 17에서 멈춤 · 블랙잭도 2배 · 더블다운 가능
 (() => {
-  const TEXT = { win: '이겼어요!', blackjack: '블랙잭! (3:2)', push: '무승부 · 배팅을 돌려받아요', lose: '딜러가 이겼어요', bust: '버스트! 21을 넘었어요' };
+  const TEXT = { win: '이겼어요!', blackjack: '블랙잭!', push: '무승부 · 배팅을 돌려받아요', lose: '딜러가 이겼어요', bust: '버스트! 21을 넘었어요' };
 
   function dealer(back) {
     const body = C.gameFrame('블랙잭', back);
@@ -28,7 +28,7 @@
       msg.className = 'bigmsg'; msg.textContent = note || '배팅하고 카드를 받아 보세요';
       const panel = el('div', 'panel'); ctl.append(panel);
       C.betInput(panel, { goText: '카드 받기', onGo: deal });
-      panel.append(el('p', 'note', '딜러는 16 이하면 계속 뽑고 17 이상에서 멈춰요.\n처음 두 장이 21(블랙잭)이면 배팅의 1.5배를 더 받아요.'));
+      panel.append(el('p', 'note', '딜러는 16 이하면 계속 뽑고 17 이상에서 멈춰요.\n일반 승리와 블랙잭 모두 원금 포함 2배를 지급해요. 더블다운은 추가 배팅을 포함한 총 배팅금의 2배를 지급해요.'));
     }
     async function deal(n) {
       if (busy) return; busy = true;
@@ -54,7 +54,7 @@
     function finish(v) {
       const win = v.result === 'win' || v.result === 'blackjack';
       msg.className = 'bigmsg ' + (win ? 'win' : v.result === 'push' ? '' : 'lose');
-      msg.textContent = `${TEXT[v.result]}\n${win ? `+${won(v.net)}` : v.result === 'push' ? '±0' : `−${won(v.bet)}`}`;
+      msg.textContent = `${TEXT[v.result]}\n${win ? `${won(v.payout)} 지급 (2배)\n순이익 +${won(v.net)}` : v.result === 'push' ? `${won(v.payout)} 반환 · 순손익 0칩` : `−${won(v.bet)}`}`;
       C.sfx(win ? 'win' : v.result === 'push' ? 'chip' : 'lose'); if (v.result === 'blackjack') C.confetti();
       ctl.innerHTML = '';
       ctl.append(el('button', 'btn', '한 판 더', () => betScreen()), el('button', 'btn ghost', '뒤로', back));
@@ -72,7 +72,7 @@
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';
       const p = el('div', 'panel'); p.append(el('p', 'note', '딜러와 겨루거나, 다른 유저와 21에 더 가까운 쪽이 판돈을 가져가는 대결을 할 수 있어요.')); body.append(p);
-      body.append(el('button', 'btn red', '딜러와 하기', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인)', lobby));
+      body.append(el('button', 'btn red', '딜러와 하기 · 승리 2배', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인)', lobby));
     }
     function lobby(notice) {
       body.innerHTML = '';

@@ -28,6 +28,7 @@
       if (r.status === 'done') { C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(30); }
     }
     function apply(r) {
+      if (!alive || r.seq < last) return; // 늦게 도착한 조회로 교환 전 패가 다시 표시되지 않게 함
       cur = r;
       if (r.seq !== last) { last = r.seq; box.innerHTML = ''; opt.render(box, r, act); }
       const t = box.querySelector('.tm'); if (t) t.textContent = `${Math.ceil(r.wait_ms / 1000)}초`;

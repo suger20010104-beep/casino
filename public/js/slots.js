@@ -2,7 +2,7 @@
 (() => {
   const SYM = { cherry: '🍒', lemon: '🍋', bell: '🔔', star: '⭐', diamond: '💎', seven: '7' };
   const KEYS = Object.keys(SYM);
-  const PAY = [['seven', 250], ['diamond', 75], ['star', 30], ['bell', 15], ['lemon', 10], ['cherry', 6]];
+  const PAY = ['seven', 'diamond', 'star', 'bell', 'lemon', 'cherry'].map(k => [k, 2]);
   const face = k => { const s = el('span', 'sym' + (k === 'seven' ? ' seven' : ''), SYM[k]); return s; };
 
   function open() {
@@ -26,7 +26,7 @@
     const pt = el('div', 'paytable');
     for (const [k, m] of PAY) { const s = el('span'); s.append(`${SYM[k].repeat(3)} `, el('b', null, `×${m}`)); pt.append(s); }
     const two = el('span'); two.append('🍒🍒 ', el('b', null, '×2')); pt.append(two);
-    panel.append(el('p', 'note', '같은 그림 3개가 가운데 줄에 맞으면 배수만큼, 체리 2개면 2배를 돌려받아요.'), pt);
+    panel.append(el('p', 'note', '같은 그림 3개 또는 체리 2개가 나오면 원금 포함 배팅의 2배를 지급해요.'), pt);
 
     async function spin(n) {
       if (busy) return;
@@ -55,14 +55,14 @@
       C.setChips(res.chips);
       if (res.mult > 0) {
         reelsBox.classList.add('win');
-        const big = res.mult >= 30;
+        const big = res.reels.every(r => r === 'seven');
         msg.className = 'bigmsg win';
-        msg.textContent = `${res.mult}배! +${won(res.net)}${res.net <= 0 ? ' (본전)' : ''}\n${res.reels.every(r => r === 'seven') ? '★ JACKPOT ★' : ''}`.trim();
+        msg.textContent = `${won(res.payout)} 지급 (2배)\n순이익 +${won(res.net)}${big ? '\n★ JACKPOT ★' : ''}`.trim();
         C.sfx(big ? 'jackpot' : 'win'); if (big) C.confetti(60);
       } else { msg.className = 'bigmsg lose'; msg.textContent = `아쉬워요…  −${won(n)}`; C.sfx('lose'); }
       busy = false; bet.go.disabled = false;
       if (C.state.chips < 1) msg.textContent += '\n칩이 없어요. 출석 보너스를 받아 보세요!';
     }
   }
-  C.games.slots = { id: 'slots', name: '슬롯머신', icon: '🎰', desc: '릴 3개 · 최대 250배', tag: '싱글', open };
+  C.games.slots = { id: 'slots', name: '슬롯머신', icon: '🎰', desc: '릴 3개 · 당첨 2배', tag: '싱글', open };
 })();

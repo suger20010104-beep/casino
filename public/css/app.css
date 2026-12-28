@@ -353,3 +353,34 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 .prow .lab{display:flex;justify-content:space-between;gap:2cqw;margin-bottom:1.6cqw;font-size:3.6cqw;color:#ffeaf6}
 .prow .lab b{color:#ffd1ee}
 .prow .cards{display:flex;gap:1.6cqw;flex-wrap:wrap}
+
+/* 섯다 패 교환 및 하단 족보 */
+.sd-exchange{margin:3cqw 0;padding:3cqw}
+.sd-exchange-head,.sd-guide-title{display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+.sd-exchange-head{font-size:4cqw;color:#ffeaf6;margin-bottom:2cqw}
+.sd-exchange-count{font-size:3.1cqw;color:#ffd1ee;font-weight:700;white-space:nowrap}
+.sd-exchange-count.used{color:var(--mute)}
+.sd-exchange-buttons .btn{font-size:3.5cqw;padding:2.6cqw 1cqw;min-width:0}
+.sd-exchange-buttons .btn:disabled{opacity:.45;cursor:not-allowed}
+.sd-guide{margin-top:4cqw;padding:3cqw}
+.sd-guide-title{margin-bottom:2.6cqw}
+.sd-guide-title h3{font-size:4.8cqw;color:#ffeaf6;margin:0}
+.sd-guide-title>span{font-size:3.1cqw;color:var(--mute)}
+.sd-ranks{border:1px solid rgba(255,63,184,.4);border-radius:8px;overflow:hidden}
+.sd-rank-row{display:grid;grid-template-columns:23% minmax(0,1fr);align-items:center;gap:2cqw;padding:2.2cqw;background:rgba(0,0,0,.28);font-size:3.3cqw;line-height:1.5}
+.sd-rank-row+.sd-rank-row{border-top:1px solid rgba(255,63,184,.25)}
+.sd-rank-row b{color:#ff9bda;word-break:keep-all}
+.sd-rank-row span{color:#ffeaf6;overflow-wrap:anywhere}
+.sd-special{margin-top:2.6cqw;border:1px solid rgba(255,63,184,.35);border-radius:8px;padding:2.2cqw;background:rgba(255,43,176,.07)}
+.sd-special-title{color:#ffd1ee;font-weight:800;font-size:3.6cqw;margin-bottom:1.4cqw}
+.sd-special-row{display:grid;grid-template-columns:1fr 1fr;gap:1.6cqw;font-size:3.2cqw;line-height:1.6;color:#ffeaf6}
+.sd-special-row b{color:#ff9bda}
+.sd-guide-foot{margin:2.2cqw 0 0;font-size:3cqw;line-height:1.5;color:var(--mute)}
+
+/* 섯다 정산: 지급액과 순손익을 구분 */
+.sd-settlement{margin-top:3cqw;padding:3cqw}
+.sd-settlement-row{display:flex;justify-content:space-between;align-items:center;gap:2cqw;font-size:3.5cqw;padding:1.5cqw 0;color:#ffeaf6}
+.sd-settlement-row b{text-align:right;white-space:nowrap}
+.sd-settlement-row.sd-total{border-block:1px solid rgba(255,63,184,.35);margin:1cqw 0;padding:2.2cqw 0;color:#ff9bda;font-size:4.2cqw}
+.sd-settlement-row.sd-profit b{color:var(--ok)}
+.sd-settlement-row.sd-loss b{color:var(--bad)}
