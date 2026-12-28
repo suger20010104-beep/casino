@@ -1,0 +1,11 @@
+{
+  "name": "casino",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev public --d1 DB=casino-db --compatibility-date=2025-01-01",
+    "deploy": "wrangler pages deploy public"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}
