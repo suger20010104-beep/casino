@@ -1,5 +1,5 @@
 // 러시안 룰렛 (세광특별시에서 가져옴): 6칸 중 한 칸이 꽝, 번갈아 당기고 걸린 쪽이 짐
-// 딜러전(이기면 3배, 하루 6번) · 유저전(진 사람은 건 칩만 잃음, 이긴 사람이 양쪽 배팅을 모두 가져감)
+// 딜러전(3배, 하루 6번) · 공개 유저대결(2~3인, 마지막 생존자가 전체 판돈 수령)
 (() => {
   const GUN_SVG = (() => {
     const box = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
@@ -59,21 +59,21 @@
 
   const refresh = () => C.api({ do: 'me' }).catch(() => {});
 
-  function open() {
+  function open(duel = false) {
     const body = C.gameFrame('러시안 룰렛');
-    let alive = true, timer = 0;
-    C.setCleanup(() => { alive = false; clearTimeout(timer); });
-    menu();
+    let alive = true, timer = 0, lobbyStop = null;
+    C.setCleanup(() => { alive = false; clearTimeout(timer); if (lobbyStop) lobbyStop(); });
+    if(duel) pvp(); else menu();
 
     async function menu() {
-      clearTimeout(timer); body.innerHTML = '';
+      clearTimeout(timer); if (lobbyStop) { lobbyStop(); lobbyStop = null; } body.innerHTML = '';
       const p = el('div', 'panel'); body.append(p);
       p.append(el('p', 'note', '6칸 중 한 칸이 꽝이에요.\n번갈아 방아쇠를 당기고, 걸린 쪽이 져요.'));
       const st = await C.api({ do: 'rd_status' }).catch(() => null);
       if (!alive) return;
-      const left = st ? st.remaining : '?';
-      body.append(el('button', 'btn red', `딜러와 하기 · 3배 (오늘 ${left}번 남음)`, () => dealer(st)));
-      body.append(el('button', 'btn', '유저와 하기', pvp));
+      const left = st?.unlimited ? '무제한' : st ? st.remaining+'번 남음' : '?';
+      body.append(el('button', 'btn red', `딜러와 하기 · 3배 (오늘 ${left})`, () => dealer(st)));
+      body.append(el('button', 'btn', '유저와 하기 (2~3인)', pvp));
     }
 
     // ── 딜러전 ──
@@ -100,8 +100,8 @@
       const pullBtn = el('button', 'btn red', '방아쇠 당기기', pull), quit = el('button', 'btn ghost', '포기하기 (건 칩을 잃어요)', async () => {
         if (busy) return;
         if (!quit.dataset.sure) { quit.dataset.sure = 1; quit.textContent = '정말 포기할까요? 한 번 더'; setTimeout(() => { delete quit.dataset.sure; quit.textContent = '포기하기 (건 칩을 잃어요)'; }, 3000); return; }
-        try { await C.api({ do: 'rd_quit' }); } catch {}
-        C.toast(`포기했어요. −${won(bet)}`); menu();
+        let q; try { q=await C.api({ do: 'rd_quit' }); } catch {}
+        C.toast(`포기했어요. −${won(Math.abs(q?.net??-bet))}`); menu();
       });
       row.append(pullBtn, quit);
       async function pull() {
@@ -120,27 +120,78 @@
         C.setChips(r.chips);
         if (!r.done) { g.aim(true); busy = false; pullBtn.disabled = false; quit.disabled = false; return; }
         row.innerHTML = '';
-        if (r.win) { msg.className = 'bigmsg win'; msg.textContent = `딜러가 걸렸어요!\n+${won(r.payout)} (3배)`; C.sfx('win'); C.confetti(40); }
-        else { msg.className = 'bigmsg lose'; msg.textContent = `탕! 당신이 걸렸어요…\n−${won(bet)}`; C.sfx('lose'); }
+        if (r.win) { msg.className = 'bigmsg win'; msg.textContent = `딜러가 걸렸어요!\n+${won(r.payout)} (${r.boosted?'이벤트 적용':'3배'})`; C.sfx('win'); C.confetti(40); }
+        else { msg.className = 'bigmsg lose'; msg.textContent = `탕! 당신이 걸렸어요…\n−${won(Math.abs(r.net??-bet))}`; C.sfx('lose'); }
         row.append(el('button', 'btn', '다시 하기', () => menu()), el('button', 'btn ghost', '로비로', () => C.home()));
       }
     }
 
-    // ── 유저전 ──
-    async function pvp() {
-      clearTimeout(timer); body.innerHTML = '';
-      const list = el('div', 'rooms'), form = el('div', 'panel');
-      body.append(el('p', 'note', '상대의 이름과 배팅금을 적어 도전하세요.\n상대가 받으면 바로 시작하고, 이긴 사람이 양쪽 배팅을 모두 가져가요.'), list, form);
-      const who = el('input'); who.placeholder = '상대 이름'; who.maxLength = 12; who.style.cssText = 'width:100%;margin-bottom:10px;padding:12px;font-size:16px;color:var(--cream);background:#0c0609;border:1px solid #5b4216;border-radius:8px';
-      form.append(who);
-      C.betInput(form, {
-        goText: '도전하기', onGo: async n => {
-          const to = who.value.normalize('NFC').trim();
-          if (!to) return C.toast('상대 이름을 적어 주세요.');
-          try { await C.api({ do: 'rr_invite', id: newId(), to, bet: n }); await refresh(); C.toast(`${to}님에게 도전장을 보냈어요!`); load(); } catch (e) { C.toast(e.message); }
-        }
+    // ── 공개 유저 대결 ──
+    function pvp() {
+      clearTimeout(timer);
+      if (lobbyStop) { lobbyStop(); lobbyStop = null; }
+      body.innerHTML = '';
+      const inner = el('div'); body.append(inner);
+      lobbyStop = C.roomLobby(inner, 'rr', room => {
+        lobbyStop = null; roomPlay(room);
       });
-      body.append(el('button', 'btn ghost', '뒤로', menu));
+      const legacy = el('button', 'btn ghost', '이전 도전 내역', () => {
+        if (lobbyStop) { lobbyStop(); lobbyStop = null; }
+        legacyPvp();
+      });
+      // 이전 닉네임 초대 대결이 남은 사람만 정산 또는 이어하기를 할 수 있음.
+      legacy.hidden = true;
+      body.append(legacy, el('button', 'btn ghost', '뒤로', menu));
+      C.api({ do: 'rr_list' }).then(r => { if (alive && legacy.isConnected) legacy.hidden = !r.matches?.length; }).catch(() => {});
+    }
+    function roomPlay(room) {
+      if (lobbyStop) { lobbyStop(); lobbyStop = null; }
+      const back = () => { if (C.cleanup) C.cleanup(); C.setCleanup(null); open(); };
+      C.pvpRoom(room, {
+        title: '러시안 룰렛 · 유저 대결', back,
+        render(box, r, act) {
+          const roster = el('div', 'rr-roster');
+          for (const p of r.players) {
+            const out = r.out.includes(p), turn = p === r.turn && r.status === 'play';
+            const person = el('div', 'rr-person' + (out ? ' out' : '') + (turn ? ' turn' : ''));
+            person.append(el('b', '', p + (p === r.me ? ' (나)' : '')), el('span', '', out ? '탈락' : turn ? (p === r.me ? '내 차례' : '진행 중') : r.winners.includes(p) ? '승리' : '대기'));
+            roster.append(person);
+          }
+          box.append(roster);
+          const opponent = r.turn && r.turn !== r.me ? r.turn : r.players.find(p => p !== r.me && !r.out.includes(p)) || r.players.find(p => p !== r.me) || '상대';
+          const title = el('div', 'bigmsg', r.status === 'play' ? (r.turn === r.me ? '당신의 차례예요!' : `${r.turn}님의 차례예요…`) : '대결 종료');
+          box.append(title);
+          const g = gunTable(box, opponent);
+          g.aim(r.turn === r.me);
+          g.left(Math.max(0, 6 - (r.rrStep ?? 0)));
+          box.append(el('p', 'note', `라운드 ${r.rrRound ?? 1} · 판돈 ${won(r.pot)} · 내 배팅 ${won(r.bet)}`));
+          if (r.log) box.append(el('p', 'note', r.log));
+          if (r.status === 'play') {
+            if (r.out.includes(r.me)) box.append(el('div', 'bigmsg lose', '탈락했어요. 남은 대결을 관전할 수 있어요.'));
+            else {
+              const pull = el('button', 'btn red', '방아쇠 당기기', () => {
+                pull.disabled = true;
+                C.sfx('dry');
+                Promise.resolve(act('gm_rr_pull', { round: r.rrRound, step: r.rrStep })).finally(() => { if (pull.isConnected) pull.disabled = false; });
+              });
+              pull.disabled = r.turn !== r.me; box.append(pull);
+              const quit = el('button', 'btn ghost', '포기하기', () => { if (confirm('포기하면 건 칩을 잃어요. 포기할까요?')) act('gm_quit'); });
+              box.append(quit);
+            }
+            box.append(el('p', 'note', '마지막 한 사람이 전체 판돈을 가져가요. 각 차례는 24시간 안에 진행해 주세요.'));
+            box.append(el('button', 'btn ghost', '방 목록으로', back));
+          } else {
+            box.append(C.pvpResult(r), el('button', 'btn', '방 목록으로', back));
+          }
+        },
+      });
+    }
+
+    // 이 버전 이전에 생성된 대결은 새 방으로 강제 이동하지 않고 계속 이용할 수 있음.
+    async function legacyPvp() {
+      clearTimeout(timer); body.innerHTML = '';
+      const list = el('div', 'rooms');
+      body.append(el('p', 'note', '이전에 받은 도전장과 진행 중인 대결을 확인할 수 있어요.'), list, el('button', 'btn ghost', '공개 방 목록으로', pvp));
       const load = async () => {
         clearTimeout(timer);
         let matches;
@@ -182,7 +233,7 @@
     async function match(id) {
       clearTimeout(timer); body.innerHTML = '';
       let m;
-      try { m = (await C.api({ do: 'rr_get', id })).match; } catch (e) { C.toast(e.message); return pvp(); }
+      try { m = (await C.api({ do: 'rr_get', id })).match; } catch (e) { C.toast(e.message); return legacyPvp(); }
       const other = m.a === m.me ? m.b : m.a;
       const info = el('div', 'bigmsg', ''); body.append(info);
       const g = gunTable(body, other); g.left(6 - m.n);
@@ -198,7 +249,7 @@
         if (!giveUp.dataset.sure) { giveUp.dataset.sure = 1; giveUp.textContent = '정말 포기할까요? 한 번 더'; setTimeout(() => { delete giveUp.dataset.sure; giveUp.textContent = '포기하기 (진 것으로 처리)'; }, 3000); return; }
         try { await show((await C.api({ do: 'rr_forfeit', id })).match); } catch (e) { C.toast(e.message); }
       });
-      row.append(pullBtn, giveUp, el('button', 'btn ghost', '대결 목록으로', pvp));
+      row.append(pullBtn, giveUp, el('button', 'btn ghost', '대결 목록으로', legacyPvp));
       let cur = m;
       async function show(nm) {
         if (!alive || finished) return;
@@ -237,5 +288,5 @@
       })();
     }
   }
-  C.games.russian = { id: 'russian', name: '러시안 룰렛', icon: '🔫', desc: '딜러 3배 · 유저 대결', tag: '딜러·유저', open };
+  C.games.russian = { id: 'russian', name: '러시안 룰렛', icon: '🔫', desc: '딜러 3배 · 유저 2~3인', tag: '딜러·유저', open };
 })();

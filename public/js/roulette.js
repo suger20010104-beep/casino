@@ -99,8 +99,8 @@
       res.textContent = r.n; res.className = 'rlres on ' + r.color;
       paint(r.n); C.setChips(r.chips); C.sfx('stop');
       const colorKo = { red: '빨강', black: '검정', green: '초록' }[r.color];
-      if (r.payout > 0) { msg.className = 'bigmsg win'; msg.textContent = `${r.n} ${colorKo}!\n${won(r.payout)} 지급\n순손익 ${r.net >= 0 ? '+' : '−'}${won(Math.abs(r.net))}`; C.sfx('win'); if (r.net >= 100) C.confetti(); }
-      else { msg.className = 'bigmsg lose'; msg.textContent = `${r.n} ${colorKo}\n아쉬워요  −${won(r.total)}`; C.sfx('lose'); }
+      if (r.net >= 0 && r.payout > 0) { msg.className = 'bigmsg win'; msg.textContent = `${r.n} ${colorKo}!\n${won(r.payout)} 지급\n순손익 ${r.net >= 0 ? '+' : '−'}${won(Math.abs(r.net))}`; C.sfx('win'); if (r.net >= 100) C.confetti(); }
+      else { msg.className = 'bigmsg lose'; msg.textContent = `${r.n} ${colorKo}\n아쉬워요  −${won(Math.abs(r.net??-r.total))}`; C.sfx('lose'); }
       // 같은 배팅을 그대로 두어 한 번 더 돌리기 쉽게 (칩이 모자라면 비움)
       if (total() > C.state.chips) bets.length = 0;
       busy = false; paint(r.n);

@@ -110,22 +110,25 @@ h2.title small{margin-left:2cqw;font-family:var(--sans);font-weight:400;font-siz
 .rowbtn{display:flex;gap:2cqw}
 .rowbtn>*{flex:1}
 
-/* 슬롯머신 */
-.slot{padding:4cqw;border-radius:16px;background:linear-gradient(#3a0a2a,#3a0716);border:2.4cqw solid #ff3fb8;box-shadow:inset 0 0 0 1px #000,0 10px 24px rgba(0,0,0,.6),0 0 30px rgba(255,63,184,.15)}
-.slot .head{text-align:center;font-family:var(--serif);font-weight:900;letter-spacing:.2em;font-size:5cqw;color:var(--gold2);text-shadow:0 0 12px rgba(255,63,184,.6);margin-bottom:3cqw}
-.reels{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;padding:2.4cqw;background:#000;border-radius:10px;box-shadow:inset 0 0 0 1px #c2208a}
-.reel{position:relative;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;font-size:17cqw;
-  background:linear-gradient(#cfc7b2,#fffdf4 22%,#fffdf4 78%,#cfc7b2);box-shadow:inset 0 0 14px rgba(0,0,0,.55)}
-.reel.spin .sym{animation:reelblur .12s linear infinite;filter:blur(1.6px)}
-.reel.stop .sym{animation:land .28s cubic-bezier(.2,1.6,.4,1)}
-@keyframes reelblur{0%{transform:translateY(-12%)}100%{transform:translateY(12%)}}
-@keyframes land{from{transform:translateY(-40%)}}
-.sym.seven{font-family:var(--serif);font-weight:900;color:#ff2bb0;text-shadow:0 0 0 #000,2px 2px 0 #7a0a22,-1px -1px 0 #fff;font-style:italic}
-.payline{position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,43,176,.55);pointer-events:none}
-.reels.win .reel{animation:winflash .4s steps(2) 4}
-@keyframes winflash{50%{box-shadow:inset 0 0 0 4px var(--gold),0 0 22px var(--gold)}}
-.paytable{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4cqw 3cqw;margin:3cqw 0 0;font-size:3.1cqw;color:var(--mute)}
-.paytable span b{color:var(--gold2)}
+/* 슬롯머신: 로그인 장식 및 브라우저의 일반 slot/reel 클래스와 분리 */
+.gd-machine{display:block;position:relative;width:100%;max-width:100%;min-width:0;height:auto;opacity:1;overflow:hidden;margin:0 0 3cqw;padding:3cqw;border-radius:16px;background:linear-gradient(#3a0a2a,#3a0716);border:2cqw solid #ff3fb8;box-shadow:inset 0 0 0 1px #000,0 10px 24px rgba(0,0,0,.6),0 0 30px rgba(255,63,184,.15)}
+.gd-machine-title{text-align:center;font-family:var(--serif);font-weight:900;letter-spacing:.16em;font-size:clamp(18px,5cqw,26px);line-height:1.25;color:var(--gold2);text-shadow:0 0 12px rgba(255,63,184,.6);margin:0 0 2cqw;word-break:keep-all}
+.gd-machine-reels{position:relative;display:grid;width:100%;min-width:0;grid-template-columns:repeat(3,minmax(0,1fr));gap:2cqw;padding:2cqw;background:#000;border-radius:10px;box-shadow:inset 0 0 0 1px #c2208a}
+.gd-machine-reel{position:relative;min-width:0;width:100%;height:clamp(88px,27cqw,145px);display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden;font-size:clamp(32px,13cqw,68px);line-height:1;background:linear-gradient(#cfc7b2,#fffdf4 22%,#fffdf4 78%,#cfc7b2);box-shadow:inset 0 0 14px rgba(0,0,0,.55)}
+.gd-machine-symbol{display:block;flex:none;line-height:1.12;white-space:nowrap}
+.gd-machine-reel.is-spinning .gd-machine-symbol{animation:gd-reel-scroll .18s linear infinite;filter:blur(.7px)}
+.gd-machine-reel.is-stopped .gd-machine-symbol{animation:gd-reel-land .28s cubic-bezier(.2,1.6,.4,1)}
+@keyframes gd-reel-scroll{from{transform:translateY(-90%)}to{transform:translateY(90%)}}
+@keyframes gd-reel-land{from{transform:translateY(-40%)}to{transform:translateY(0)}}
+.gd-machine-symbol.is-seven{font-family:var(--serif);font-weight:900;color:#ff2bb0;text-shadow:0 0 0 #000,2px 2px 0 #7a0a22,-1px -1px 0 #fff;font-style:italic}
+.gd-machine-payline{position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(255,43,176,.55);pointer-events:none}
+.gd-machine-reels.is-winning .gd-machine-reel{animation:gd-reel-win .4s steps(2) 4}
+@keyframes gd-reel-win{50%{box-shadow:inset 0 0 0 4px var(--gold),0 0 22px var(--gold)}}
+.gd-machine>.bigmsg{margin:2cqw 0 0;min-height:0;font-size:clamp(16px,4.4cqw,23px);line-height:1.3;word-break:keep-all;overflow-wrap:break-word}
+.gd-machine-paytable{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4cqw 2cqw;margin:2cqw 0 0;font-size:clamp(11px,3.1cqw,16px);color:var(--mute)}
+.gd-machine-paytable span{min-width:0;white-space:nowrap}
+.gd-machine-paytable span b{color:var(--gold2)}
+@media(prefers-reduced-motion:reduce){.gd-machine-reel.is-spinning .gd-machine-symbol,.gd-machine-reel.is-stopped .gd-machine-symbol,.gd-machine-reels.is-winning .gd-machine-reel{animation:none;filter:none}}
 
 /* 카드 · 블랙잭 */
 .cards{display:flex;justify-content:center;flex-wrap:wrap;gap:1.4cqw;min-height:22cqw}
@@ -269,7 +272,7 @@ html,body{background:#000}
 #login>.decor *{pointer-events:none}
 .decor svg{position:absolute;display:block;overflow:visible;filter:drop-shadow(0 0 5px rgba(255,63,184,.75))}
 .curtain{top:0;width:34cqw;height:46cqw}.curtain.l{left:0}.curtain.r{right:0;transform:scaleX(-1)}
-.decor .slot{width:10cqw;height:19cqw;top:80cqw;opacity:.75}.decor .slot.sl{left:1cqw}.decor .slot.sr{right:1cqw}
+#login .decor .slot{width:10cqw;height:19cqw;top:80cqw;opacity:.75}#login .decor .slot.sl{left:1cqw}#login .decor .slot.sr{right:1cqw}
 .lily{width:20cqw;height:20cqw;right:3cqw;top:12cqw;filter:drop-shadow(0 0 7px rgba(224,20,60,.9))}
 .floor{left:0;bottom:0;width:100%;height:40cqw;opacity:.92}
 .sign{margin:7cqw 6cqw 0}
@@ -404,7 +407,6 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 .games{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gcard{min-width:0}
 .gcard .nm,.gcard .ds{overflow-wrap:anywhere}
-.slot{width:100%;height:auto;opacity:1}
 #login{min-height:100vh;min-height:100dvh}
 #login .pic{max-width:min(100%,75vh);max-width:min(100%,75dvh);container-type:inline-size;flex-shrink:0}
 #login .pic input{font-size:max(16px,4cqw)}
@@ -464,12 +466,13 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
   .bet .amt button{flex:none;width:38px;height:38px;font-size:19px}
   .bet .amt input{padding:5px;font-size:clamp(18px,5.5cqw,24px);min-height:40px}
   .bet .cap{font-size:12px}
-  .felt,.slot{padding:9px;border-width:5px;border-radius:14px}
-  .slot .head{margin-bottom:8px;font-size:clamp(17px,5cqw,24px)}
-  .reels{gap:6px;padding:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .reel{aspect-ratio:auto;height:clamp(76px,18dvh,145px);font-size:clamp(35px,13cqw,65px)}
-  .paytable{font-size:12px;margin-top:7px;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .paytable span{white-space:nowrap}
+  .felt,.gd-machine{padding:9px;border-width:5px;border-radius:14px}
+  .gd-machine{margin-bottom:8px}
+  .gd-machine-title{margin-bottom:7px;font-size:clamp(17px,5cqw,24px)}
+  .gd-machine>.bigmsg{margin:7px 0 0;font-size:clamp(15px,4.3cqw,21px)}
+  .gd-machine-reels{gap:6px;padding:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gd-machine-reel{height:clamp(76px,16dvh,130px);font-size:clamp(32px,12cqw,60px)}
+  .gd-machine-paytable{font-size:clamp(11px,3cqw,13px);margin-top:7px;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
   .wheelwrap{width:clamp(106px,20dvh,190px);height:auto;aspect-ratio:1;margin:0 auto 5px}
   .wheelwrap .ptr{top:-3px;border-left-width:7px;border-right-width:7px;border-top-width:14px}
   .rlres{width:33%;height:33%;font-size:clamp(24px,7cqw,35px);border-width:3px}
@@ -526,7 +529,7 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
   #view{padding-top:7px;padding-bottom:8px}
   .gcard{min-height:76px}
   .wheelwrap{width:clamp(92px,17dvh,130px)}
-  .reel{height:78px}
+  .gd-machine-reel{height:78px}
   .rl{min-height:26px;font-size:13px;padding:2px 0}
   .rl.out{font-size:11px}
   .chipsel button{width:30px;height:30px}
@@ -547,3 +550,81 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
   .roulette-body .btn{min-height:36px;padding:6px}
   .roulette-body>.note{font-size:11px;line-height:1.3}
 }
+
+/* 공개 방 모집 안내 */
+.room .tx .room-ready{display:block;color:#ff8bd8;font-weight:800;margin-top:4px}
+.room .tx .room-waiting{display:block;margin-top:4px}
+.room-start-dialog{color:var(--cream);background:linear-gradient(150deg,#260a20,#080108);border:1.5px solid var(--neon);border-radius:16px;box-shadow:0 0 24px #ff3fb877;width:min(92vw,420px);max-width:calc(100% - 24px);padding:20px;margin:auto;max-height:calc(100dvh - 24px);overflow:auto}
+.room-start-dialog::backdrop{background:#000b}
+.room-start-dialog h3{font-family:var(--sans);font-size:19px;color:#ffd1ee;line-height:1.35;margin:0 0 10px;overflow-wrap:anywhere}
+.room-start-dialog .note{font-size:14px;line-height:1.5;margin-bottom:15px;overflow-wrap:anywhere}
+.room-start-dialog .btn{min-height:42px;font-size:15px;padding:10px 8px;line-height:1.25;letter-spacing:0}
+.room-start-dialog .rowbtn{gap:8px}
+.rr-roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}
+.rr-person{padding:8px 4px;border-radius:8px;border:1px solid #8a286a;background:#1a0614;text-align:center;overflow-wrap:anywhere;font-size:12px}
+.rr-person b,.rr-person span{display:block}
+.rr-person span{margin-top:3px;color:var(--mute)}
+.rr-person.turn{border-color:#ff3fb8;box-shadow:0 0 8px #ff3fb855}
+.rr-person.out{opacity:.55}
+
+
+/* 주간 랭킹 공개/확정 및 보상 상태 */
+.rank-notice{padding:clamp(12px,4cqw,20px)}
+.rank-notice .rank-medal{font-size:clamp(30px,9cqw,48px);line-height:1.1;color:var(--gold2);text-shadow:var(--glow);margin-bottom:8px}
+.rank-notice b{overflow-wrap:anywhere;word-break:keep-all}
+.rank-notice .rank-open-time{margin:8px 0;font-size:clamp(15px,4cqw,20px);font-weight:800;color:var(--gold2)}
+.rank-mine{text-align:center;white-space:pre-line;line-height:1.5;color:var(--gold2);font-size:clamp(13px,3.5cqw,17px)}
+.rank .v{flex:none;font-size:clamp(12px,3.4cqw,17px);white-space:nowrap}
+.rank .no{flex:none}
+
+/* 상점 */
+#tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.shop-tabs{margin-bottom:12px}
+.shop-tabs .btn{margin-top:0}
+.shop-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:12px;margin-bottom:9px}
+.shop-card-info{min-width:0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 8px;align-items:center}
+.shop-icon{grid-row:1/3;font-size:26px;text-align:center;color:var(--gold2)}
+.shop-item-name{font-weight:800;font-size:clamp(14px,4.1cqw,19px);overflow-wrap:anywhere}
+.shop-card .note{grid-column:2;margin:0;font-size:clamp(11px,2.9cqw,14px);line-height:1.4;overflow-wrap:anywhere}
+.shop-card>.btn{white-space:nowrap;min-height:38px;padding:7px 9px;font-size:clamp(11px,3.1cqw,15px)}
+.shop-active b,.shop-duel b{display:block;margin-bottom:5px;font-size:16px}
+.shop-active .note{margin:4px 0}
+.shop-editor{display:grid;gap:10px}
+.shop-editor h3{margin:0;color:var(--gold2)}
+.shop-editor>label{font-size:14px}
+.shop-color{border:1px solid var(--gold3);padding:8px;border-radius:8px}
+.shop-color>label{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:10px;font-weight:700}
+.shop-color input[type=color]{height:34px;width:60px;border:1px solid var(--gold3);padding:2px;border-radius:6px;background:var(--bg)}
+.shop-rgb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.shop-rgb label{display:flex;align-items:center;gap:4px;font-size:12px}
+.shop-rgb input,.shop-select{min-width:0;width:100%;background:var(--bg);color:var(--cream);border:1px solid var(--gold3);border-radius:7px;padding:7px;font-size:15px}
+.shop-preview{padding:18px;text-align:center;white-space:pre-line;font-size:20px;line-height:1.5;border:3px solid var(--gold);border-radius:10px;background:var(--bg);color:var(--cream)}
+.shop-editor .btn{margin:0}
+.personal-theme{--cream:var(--user-text);--mute:var(--user-text);--gold2:var(--user-text);--bg:var(--user-bg);--bg2:var(--user-bg);--panel:var(--user-bg);--panel2:var(--user-bg);--gold:var(--user-accent);--gold3:var(--user-accent);--neon:var(--user-accent);--glow:0 0 8px var(--user-accent)}
+.personal-theme body,.personal-theme #app,.personal-theme #top,.personal-theme #tabs,.personal-theme #rummy,.personal-theme #tboard,.personal-theme #thand{background:var(--user-bg);color:var(--user-text)}
+.personal-theme .hero,.personal-theme .panel,.personal-theme .gcard,.personal-theme .room,.personal-theme .rank,.personal-theme .muser,.personal-theme .room-start-dialog,.personal-theme .gd-machine,.personal-theme .felt,.personal-theme .day,.personal-theme .bet .amt input,.personal-theme .bet .q button,.personal-theme .iconbtn,.personal-theme #chips,.personal-theme .gbar .back,.personal-theme .bet .amt button{background:var(--user-bg);color:var(--user-text);border-color:var(--user-accent)!important;box-shadow:0 0 8px color-mix(in srgb,var(--user-accent) 35%,transparent)}
+.personal-theme .btn:not(.red):not(.ghost),.personal-theme .bet .q button.on,.personal-theme #tabs button.on,.personal-theme .rank.me{background:color-mix(in srgb,var(--user-accent) 45%,var(--user-bg));color:var(--user-text);border-color:var(--user-accent);box-shadow:0 0 8px var(--user-accent);text-shadow:none}
+.personal-theme .btn.ghost,.personal-theme .gcard .nm,.personal-theme h2.title,.personal-theme .hero b,.personal-theme .room .tx b,.personal-theme .sd-guide-title h3,.personal-theme .sd-exchange-head,.personal-theme .rank .v,.personal-theme .gbar h3{color:var(--user-text)}
+.personal-theme .sd-rank-row,.personal-theme .sd-special,.personal-theme .sd-settlement-row,.personal-theme .rr-person{color:var(--user-text);border-color:var(--user-accent)}
+.personal-theme .gd-machine-reel{color:#111;background:linear-gradient(#cfc7b2,#fffdf4 22%,#fffdf4 78%,#cfc7b2)}
+.personal-font{--sans:var(--user-font);--serif:var(--user-font);--brush:var(--user-font)}
+.personal-font #app,.personal-font #rummy,.personal-font #yz,.personal-font button,.personal-font input,.personal-font select{font-family:var(--user-font)}
+@media(max-width:350px){.shop-card{padding:8px;gap:5px}.shop-card-info{grid-template-columns:24px minmax(0,1fr);gap:3px 4px}.shop-icon{font-size:21px}}
+
+/* 가상 칩 대출 */
+#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#tabs button{min-width:0}
+.loan-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;font-size:clamp(12px,3.5cqw,17px);border-bottom:1px solid color-mix(in srgb,var(--gold3) 45%,transparent)}
+.loan-line:last-child{border-bottom:0}
+.loan-line span{color:var(--mute);min-width:0}
+.loan-line b{color:var(--gold2);text-align:right;overflow-wrap:anywhere;min-width:0}
+.loan-grade p+p{margin-top:4px}
+.loan-debt h3,.loan-form h3{margin:0 0 8px;color:var(--gold2);font-size:clamp(17px,4.7cqw,22px)}
+.loan-debt.overdue,.loan-alert{border:1px solid var(--bad)!important;box-shadow:0 0 9px rgba(224,20,60,.5)!important}
+.loan-debt.overdue h3,.loan-alert>b{color:var(--bad)}
+.loan-alert .note{margin:5px 0 0}
+.loan-form{display:grid;gap:7px}
+.loan-form .btn{margin:0}
+.loan-input{width:100%;min-height:42px;padding:7px;min-width:0;border-radius:8px;border:1px solid var(--gold3);background:var(--bg);color:var(--cream);text-align:center;font-size:20px;font-weight:800}
+.loan-foot{white-space:pre-line}
+@media(max-width:380px){#tabs button{font-size:11px} .loan-line{gap:6px;font-size:12px}}

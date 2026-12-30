@@ -49,11 +49,11 @@
 
   // 공통: 결과 문구
   C.pvpResult = r => {
-    const win = r.winners.includes(r.me), n = r.winners.length, pay = win ? Math.floor(r.pot / n) : 0;
+    const win = r.winners.includes(r.me), n = r.winners.length, pay = r.payout ?? (win ? Math.floor(r.pot / n) : 0);
     const box = el('div', 'bigmsg ' + (win ? 'win' : 'lose'));
     box.textContent = r.status === 'cancel' ? '판이 취소됐어요 · 배팅을 돌려받아요'
-      : win ? `${n > 1 ? '무승부 · 판돈을 나눠요' : '승리!'}\n${pay - r.bet >= 0 ? '+' : '−'}${won(Math.abs(pay - r.bet))}`
-      : `${r.winners.join(', ')} 님이 이겼어요\n−${won(r.bet)}`;
+      : win ? `${n > 1 ? '무승부 · 판돈을 나눠요' : '승리!'}\n${won(pay)} 지급 · 순손익 ${pay - r.bet >= 0 ? '+' : '−'}${won(Math.abs(pay - r.bet))}`
+      : `${r.winners.join(', ')} 님이 이겼어요\n−${won(Math.abs(r.net ?? -r.bet))}`;
     return box;
   };
   C.pvpButtons = (r, act, back, quitName = 'gm_quit') => {

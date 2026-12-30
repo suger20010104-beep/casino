@@ -17,6 +17,7 @@
     const hero = el('div', 'hero');
     hero.append(el('b', null, '행운의 밤이에요'), el('p', null, '한 판에 최대 200칩까지 걸 수 있어요.'));
     v.append(hero);
+    if(C.duelLobby)v.append(C.duelLobby());
     const grid = el('div', 'games');
     ORDER.forEach(id => {
       const g = C.games[id]; if (!g) return;
@@ -41,11 +42,12 @@
     } catch { return; }
     C.showTab('lobby');
     clearInterval(poll);
-    poll = setInterval(async () => { try { const me = await C.api({ do: 'me' }); $('#dailyDot').hidden = me.daily.claimed; } catch {} }, 60000);
+    poll = setInterval(async () => { try { const me = await C.api({ do: 'me' }); $('#dailyDot').hidden = me.daily.claimed; } catch {} }, 20000);
   }
 
   C.onLogout = msg => {
     clearInterval(poll);
+    C.resetShop?.(); C.resetLoan?.();
     document.querySelectorAll('#yz,#rummy').forEach(e => e.hidden = true);
     $('#shell').hidden = true; $('#login').hidden = false; $('#lpw').value = '';
     setMsg(msg || '', !!msg);

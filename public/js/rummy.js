@@ -246,7 +246,7 @@ async function tileResult(m) {
   const win = m.winners.includes(m.me);
   const s = await C.settleRoom(m);
   const left = m.out.includes(m.me) && !m.winners.includes(m.me);
-  const text = m.status !== 'done' ? '판이 끝났어요.' : win ? `이겼어요!\n+${won(m.pot)}` : left ? `포기했어요.\n${m.winners.join(', ')}님이 이겼어요.` : `${m.winners.join(', ')}님이 이겼어요…`;
+  const text = m.status !== 'done' ? '판이 끝났어요.' : win ? `이겼어요!\n+${won(m.payout??m.pot)}` : left ? `포기했어요.\n${m.winners.join(', ')}님이 이겼어요.` : `${m.winners.join(', ')}님이 이겼어요…`;
   C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(50);
   const body = C.gameFrame('루미큐브', () => tileBack());
   body.append(el('div', 'bigmsg ' + (win ? 'win' : 'lose'), text), el('p', 'note', m.log || ''), el('button', 'btn', '방 목록으로', () => tileBack()));

@@ -49,11 +49,11 @@
     return panel;
   }
 
-  function open() {
+  function open(duel = false) {
     const body = C.gameFrame('섯다');
     let stop = null;
     C.setCleanup(() => { if (stop) stop(); });
-    menu();
+    if(duel) lobby(); else menu();
     function menu() {
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';
@@ -135,7 +135,7 @@
       function done(v) {
         const win = v.result === 'win';
         msg.className = 'bigmsg ' + (win ? 'win' : 'lose');
-        msg.textContent = win ? `이겼어요!\n${won(v.payout)} 지급 (2배)` : v.result === 'die' ? '다이했어요' : v.result === 'tie' ? '동점 · 딜러 승리' : '딜러가 이겼어요';
+        msg.textContent = win ? `이겼어요!\n${won(v.payout)} 지급 (${v.boosted?'이벤트 적용':'2배'})` : v.result === 'die' ? '다이했어요' : v.result === 'tie' ? '동점 · 딜러 승리' : '딜러가 이겼어요';
         const settlement = el('div', 'panel sd-settlement');
         const line = (label, amount, cls = '') => {
           const r = el('div', 'sd-settlement-row ' + cls);

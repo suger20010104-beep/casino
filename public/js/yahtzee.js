@@ -52,7 +52,7 @@
     let r;
     try { r = await C.api({ do: 'yzs_end', s: y.s, forfeit: !!forfeit || !y.done }); } catch (e) { hide(); C.toast(e.message); return y.back(); }
     const t = r.forfeit ? 0 : r.total;
-    const text = r.result === 'win' ? `야추 ${t}점!\n${won(r.payout)} 지급 (2배)\n순이익 +${won(r.net)}` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (forfeit ? `포기했어요…\n−${won(y.bet)}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(y.bet)}`);
+    const text = r.result === 'win' ? `야추 ${t}점!\n${won(r.payout)} 지급 (${r.boosted?'이벤트 적용':'2배'})\n순이익 +${won(r.net)}` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (forfeit ? `포기했어요…\n−${won(Math.abs(r.net??-y.bet))}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(Math.abs(r.net??-y.bet))}`);
     C.sfx(r.result === 'win' ? 'jackpot' : r.result === 'push' ? 'chip' : 'lose'); if (r.result === 'win') C.confetti(50);
     result(text, y.back);
   }
@@ -109,7 +109,7 @@
     const v = vs; if (!v) return; clearTimeout(v.timer); vs = null;
     const me = room.me, win = (room.winners || []).includes(me), other = room.players.find(p => p !== me);
     const sc = room.scores || {};
-    const text = room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.pot)}` : `${(room.winners || []).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
+    const text = room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.payout??room.pot)}` : `${(room.winners || []).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
     C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(40);
     const s = await C.settleRoom(room); // 정산 (이긴 사람이 상금 수령)
     const extra = s && s.ok && s.payout ? '' : '';
@@ -117,11 +117,11 @@
   }
 
   // ── 메뉴 ──
-  function open() {
+  function open(duel = false) {
     const body = C.gameFrame('야추');
     let stopLobby = null;
     C.setCleanup(() => { if (stopLobby) stopLobby(); if (solo || vs) { clearTimeout(vs && vs.timer); hide(); } });
-    menu();
+    if(duel) lobby(); else menu();
     function menu() {
       if (stopLobby) { stopLobby(); stopLobby = null; }
       body.innerHTML = '';

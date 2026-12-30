@@ -54,7 +54,7 @@
     function finish(v) {
       const win = v.result === 'win' || v.result === 'blackjack';
       msg.className = 'bigmsg ' + (win ? 'win' : v.result === 'push' ? '' : 'lose');
-      msg.textContent = `${TEXT[v.result]}\n${win ? `${won(v.payout)} 지급 (2배)\n순이익 +${won(v.net)}` : v.result === 'push' ? `${won(v.payout)} 반환 · 순손익 0칩` : `−${won(v.bet)}`}`;
+      msg.textContent = `${TEXT[v.result]}\n${win ? `${won(v.payout)} 지급 (${v.boosted?'이벤트 적용':'2배'})\n순이익 +${won(v.net)}` : v.result === 'push' ? `${won(v.payout)} 반환 · 순손익 0칩` : `−${won(Math.abs(v.net ?? -v.bet))}`}`;
       C.sfx(win ? 'win' : v.result === 'push' ? 'chip' : 'lose'); if (v.result === 'blackjack') C.confetti();
       ctl.innerHTML = '';
       ctl.append(el('button', 'btn', '한 판 더', () => betScreen()), el('button', 'btn ghost', '뒤로', back));
@@ -63,11 +63,11 @@
     betScreen();
     C.api({ do: 'bj_state' }).then(r => { if (r.active && alive) play(r.active); }).catch(() => {}); // 하던 판이 있으면 이어서
   }
-  function open() {
+  function open(duel = false) {
     const body = C.gameFrame('블랙잭');
     let stop = null;
     C.setCleanup(() => { if (stop) stop(); });
-    menu();
+    if(duel) lobby(); else menu();
     function menu() {
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';

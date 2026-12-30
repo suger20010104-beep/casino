@@ -19,12 +19,12 @@
       $('#login').hidden = true; $('#shell').hidden = false;
       $('#whoName').textContent = '마스터'; $('#chips').hidden = true; $('#tabs').hidden = true;
       const view = $('#view'); let tab = 'signups';
-      const tabs = [['signups', '가입 요청'], ['users', '회원'], ['bulk', '일괄 지급'], ['server', '서버'], ['log', '활동 기록']];
+      const tabs = [['signups', '가입 요청'], ['users', '회원'], ['rankings', '주간 보상'], ['loans','대출'], ['bulk', '일괄 지급'], ['server', '서버'], ['log', '활동 기록']];
       const draw = async () => {
         view.innerHTML = ''; view.append(el('h2', 'title', '마스터'));
         const bar = el('div', 'mtabs'); tabs.forEach(([k, n]) => bar.append(el('button', tab === k ? 'on' : '', n, () => { tab = k; draw(); }))); view.append(bar);
         const box = el('div'); view.append(box);
-        try { await ({ signups, users, bulk, server, log })[tab](box, draw); } catch (e) { box.append(el('div', 'empty', e.message)); }
+        try { await ({ signups, users, rankings, loans, bulk, server, log })[tab](box, draw); } catch (e) { box.append(el('div', 'empty', e.message)); }
       };
       draw();
     }
@@ -63,6 +63,29 @@
     }
   }
 
+  async function rankings(box, redraw) {
+    const r = await call({ do: 'master_rankings' });
+    const format = ms => new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', year: 'numeric', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(ms));
+    const hero = el('div', 'hero');
+    hero.append(el('b', null, '주간 랭킹 보상'), el('p', null, '매주 일요일 오후 6시 확정 · 1등 자동 기록'),
+      el('p', null, `다음 공개: ${format(r.opensAt)}`));
+    box.append(hero, el('p', 'note', '1등에게 상점의 6개 아이템 중 하나가 무작위로 자동 지급돼요.'));
+    box.append(el('button', 'btn small ghost', '새로고침', redraw));
+    if (!r.weeks.length) { box.append(el('div', 'empty', '아직 확정된 주간 랭킹이 없어요.')); return; }
+    for (const week of r.weeks) {
+      const row = el('div', 'muser'), h = el('div', 'h');
+      h.append(el('b', null, format(week.cutoff)), el('span', null, week.status === 'pending_item' ? '지급 대기' : (week.name ? '지급 완료' : '참가자 없음')));
+      row.append(h, el('div', 'sub', week.name ? `♛ 1등: ${week.name} · ${won(week.chips)}` : '확정된 참가자가 없어요.'));
+      if (week.item) row.append(el('div', 'sub', `아이템: ${week.item}`));
+      box.append(row);
+    }
+  }
+
+  async function loans(box,redraw){
+    const r=await call({do:'master_loans'});
+    box.append(el('p','note',`미상환 대출 ${r.loans.length}건 · 연체 ${r.loans.filter(x=>x.overdue).length}건`),el('button','btn small ghost','새로고침',redraw));
+    for(const u of r.loans){const c=el('div','muser'),h=el('div','h');h.append(el('b',null,u.name),el('span',null,u.overdue?'연체':'상환 중'));c.append(h,el('div','sub',`상환 잔액 ${won(u.active?.dueAmount??0)} · 등급 ${u.grade} · 정상 상환 ${u.normalCount}회`),el('div','sub',`마감 ${new Date(u.active?.due??u.now).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}`));box.append(c);}
+  }
   async function bulk(box) {
     const p = el('div', 'panel'); box.append(p);
     p.append(el('p', 'note', '가입한 모든 사람에게 같은 칩을 한 번에 지급해요.'));

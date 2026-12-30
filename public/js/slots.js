@@ -3,63 +3,80 @@
   const SYM = { cherry: '🍒', lemon: '🍋', bell: '🔔', star: '⭐', diamond: '💎', seven: '7' };
   const KEYS = Object.keys(SYM);
   const PAY = ['seven', 'diamond', 'star', 'bell', 'lemon', 'cherry'].map(k => [k, 2]);
-  const face = k => { const s = el('span', 'sym' + (k === 'seven' ? ' seven' : ''), SYM[k]); return s; };
+  const setFace = (s, k) => {
+    s.className = 'gd-machine-symbol' + (k === 'seven' ? ' is-seven' : '');
+    s.textContent = SYM[k];
+  };
 
   function open() {
     const body = C.gameFrame('슬롯머신');
-    let busy = false, alive = true;
-    C.setCleanup(() => { alive = false; });
+    let busy = false, alive = true, tick = null;
+    const stopTick = () => { if (tick !== null) { clearInterval(tick); tick = null; } };
+    C.setCleanup(() => { alive = false; stopTick(); });
 
-    const machine = el('div', 'slot');
-    machine.append(el('div', 'head', '✦ 괴담 7 ✦'));
-    const reelsBox = el('div', 'reels'), reels = [0, 1, 2].map(() => el('div', 'reel'));
-    reels.forEach((r, i) => { r.append(face(['cherry', 'bell', 'seven'][i])); reelsBox.append(r); });
-    const line = el('div', 'payline'); reelsBox.style.position = 'relative'; reelsBox.append(line);
+    const machine = el('div', 'gd-machine');
+    machine.append(el('div', 'gd-machine-title', '✦ 괴담 7 ✦'));
+    const reelsBox = el('div', 'gd-machine-reels'), reels = [0, 1, 2].map(() => el('div', 'gd-machine-reel'));
+    const symbols = reels.map((r, i) => {
+      const symbol = el('span', 'gd-machine-symbol');
+      setFace(symbol, ['cherry', 'bell', 'seven'][i]);
+      r.append(symbol); reelsBox.append(r); return symbol;
+    });
+    reelsBox.append(el('div', 'gd-machine-payline'));
     machine.append(reelsBox);
     const msg = el('div', 'bigmsg', '배팅하고 레버를 당겨 보세요!');
+    msg.setAttribute('role', 'status');
     machine.append(msg);
     body.append(machine);
 
     const panel = el('div', 'panel'); body.append(panel);
     const bet = C.betInput(panel, { goText: '🎰  스핀!', start: 10, onGo: spin });
 
-    const pt = el('div', 'paytable');
+    const pt = el('div', 'gd-machine-paytable');
     for (const [k, m] of PAY) { const s = el('span'); s.append(`${SYM[k].repeat(3)} `, el('b', null, `×${m}`)); pt.append(s); }
     const two = el('span'); two.append('🍒🍒 ', el('b', null, '×2')); pt.append(two);
     panel.append(el('p', 'note', '같은 그림 3개 또는 체리 2개가 나오면 원금 포함 배팅의 2배를 지급해요.'), pt);
 
     async function spin(n) {
       if (busy) return;
-      busy = true; bet.go.disabled = true; reelsBox.classList.remove('win');
+      busy = true; bet.go.disabled = true; reelsBox.classList.remove('is-winning');
       msg.className = 'bigmsg'; msg.textContent = '돌아가는 중…';
       C.setChips(C.state.chips - n); C.sfx('spin');
-      reels.forEach(r => { r.classList.remove('stop'); r.classList.add('spin'); });
-      const tick = setInterval(() => reels.forEach(r => { if (r.classList.contains('spin')) r.replaceChildren(face(KEYS[Math.floor(Math.random() * KEYS.length)])); }), 90);
+      const previous = symbols.map(s => KEYS.find(k => SYM[k] === s.textContent));
+      reels.forEach(r => { r.classList.remove('is-stopped'); r.classList.add('is-spinning'); });
+      const advance = () => reels.forEach((r, i) => {
+        if (!r.classList.contains('is-spinning')) return;
+        const choices = KEYS.filter(k => SYM[k] !== symbols[i].textContent);
+        setFace(symbols[i], choices[Math.floor(Math.random() * choices.length)]);
+      });
+      advance(); tick = setInterval(advance, 90);
       const t0 = Date.now();
       let res, err = null;
       try { res = await C.api({ do: 'slot_spin', bet: n, defer: true }); } catch (e) { err = e; }
       if (err) {
-        clearInterval(tick); reels.forEach(r => r.classList.remove('spin'));
+        stopTick();
+        if (!alive) return;
+        reels.forEach((r, i) => { r.classList.remove('is-spinning'); setFace(symbols[i], previous[i]); });
         busy = false; bet.go.disabled = false; msg.textContent = err.message; msg.classList.add('lose');
         try { const me = await C.api({ do: 'me' }); C.setChips(me.chips); } catch {}
         return;
       }
       for (let i = 0; i < 3; i++) {
-        const wait = Math.max(0, 900 + i * 450 - (Date.now() - t0));
+        const wait = i === 0 ? Math.max(0, 900 - (Date.now() - t0)) : 450;
         await sleep(wait);
-        if (!alive) { clearInterval(tick); return; }
-        reels[i].classList.remove('spin'); reels[i].classList.add('stop');
-        reels[i].replaceChildren(face(res.reels[i])); C.sfx('stop');
+        if (!alive) { stopTick(); return; }
+        reels[i].classList.remove('is-spinning'); reels[i].classList.add('is-stopped');
+        setFace(symbols[i], res.reels[i]); C.sfx('stop');
       }
-      clearInterval(tick);
+      stopTick();
       C.setChips(res.chips);
       if (res.mult > 0) {
-        reelsBox.classList.add('win');
+        reelsBox.classList.add('is-winning');
         const big = res.reels.every(r => r === 'seven');
         msg.className = 'bigmsg win';
-        msg.textContent = `${won(res.payout)} 지급 (2배)\n순이익 +${won(res.net)}${big ? '\n★ JACKPOT ★' : ''}`.trim();
+        msg.textContent = `${won(res.payout)} 지급 (${res.boosted?'이벤트 적용':'2배'})\n순이익 +${won(res.net)}${big ? '\n★ JACKPOT ★' : ''}`.trim();
         C.sfx(big ? 'jackpot' : 'win'); if (big) C.confetti(60);
-      } else { msg.className = 'bigmsg lose'; msg.textContent = `아쉬워요…  −${won(n)}`; C.sfx('lose'); }
+      } else { msg.className = 'bigmsg lose'; msg.textContent = `아쉬워요…  −${won(Math.abs(res.net ?? -n))}`; C.sfx('lose'); }
       busy = false; bet.go.disabled = false;
       if (C.state.chips < 1) msg.textContent += '\n칩이 없어요. 출석 보너스를 받아 보세요!';
     }

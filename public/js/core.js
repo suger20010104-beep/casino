@@ -41,6 +41,8 @@ C.api = async (rawBody, retry = true) => {
   if (j.status === 401) { C.logout('다시 로그인해 주세요.'); throw Object.assign(new Error('다시 로그인해 주세요.'), { status: 401 }); }
   if (j.status >= 400 || j.error) throw Object.assign(new Error(j.error || '오류가 났어요.'), { status: j.status });
   if (typeof j.chips === 'number' && !defer) C.setChips(j.chips);
+  if(C.onLoanState && j.loanStatus) C.onLoanState(j.loanStatus);
+  if (C.onItemState && (j.preferences || j.effects || j.duels)) C.onItemState(j);
   return j;
 };
 C.logout = msg => { C.clearAuth(); C.state.token = ''; if (C.cleanup) { try { C.cleanup(); } catch {} } C.cleanup = null; if (C.onLogout) C.onLogout(msg); };
@@ -83,6 +85,8 @@ function noise(t0, dur, vol = .3, hp = 800) {
 }
 C.sfx = name => {
   switch (name) {
+    case 'room_join': tone(660, 0, .14, 'sine', .17); tone(880, .16, .22, 'sine', .17); break;
+    case 'room_full': tone(660, 0, .12, 'sine', .2); tone(880, .14, .12, 'sine', .2); tone(1047, .28, .3, 'sine', .2); break;
     case 'chip': tone(1800, 0, .06, 'square', .06); tone(1200, .04, .08, 'square', .05); break;
     case 'click': tone(900, 0, .04, 'square', .05); break;
     case 'card': noise(0, .07, .25, 2500); break;
