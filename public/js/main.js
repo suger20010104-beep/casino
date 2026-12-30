@@ -33,7 +33,7 @@
   async function enterApp(fresh) {
     $('#login').hidden = true; $('#shell').hidden = false;
     $('#chips').hidden = false; $('#tabs').hidden = false;
-    $('#whoName').textContent = C.state.name;
+    $('#whoName').textContent = C.displayName(C.state.name);
     try {
       const me = await C.api({ do: 'me' });
       $('#dailyDot').hidden = me.daily.claimed;
@@ -47,7 +47,7 @@
 
   C.onLogout = msg => {
     clearInterval(poll);
-    C.resetShop?.(); C.resetLoan?.();
+    C.resetShop?.(); C.resetLoan?.(); C.resetRankEmoji?.();
     document.querySelectorAll('#yz,#rummy').forEach(e => e.hidden = true);
     $('#shell').hidden = true; $('#login').hidden = false; $('#lpw').value = '';
     setMsg(msg || '', !!msg);

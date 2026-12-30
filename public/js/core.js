@@ -35,17 +35,37 @@ C.api = async (rawBody, retry = true) => {
   if (j.removed) { C.logout('이 계정은 삭제되었어요.'); throw Object.assign(new Error('계정이 삭제되었어요.'), { status: 410 }); }
   if (j.moved && retry) { // 마스터가 이름을 바꿔 준 경우: 새 이름으로 이어서
     Object.assign(C.state, { name: j.moved.name, born: j.moved.born, token: j.moved.token }); C.saveAuth();
-    $('#whoName').textContent = C.state.name;
+    $('#whoName').textContent = C.displayName(C.state.name);
     return C.api(rawBody, false);
   }
   if (j.status === 401) { C.logout('다시 로그인해 주세요.'); throw Object.assign(new Error('다시 로그인해 주세요.'), { status: 401 }); }
   if (j.status >= 400 || j.error) throw Object.assign(new Error(j.error || '오류가 났어요.'), { status: j.status });
   if (typeof j.chips === 'number' && !defer) C.setChips(j.chips);
+  if(j.rankEmoji) C.applyRankEmoji(j.rankEmoji);
   if(C.onLoanState && j.loanStatus) C.onLoanState(j.loanStatus);
   if (C.onItemState && (j.preferences || j.effects || j.duels)) C.onItemState(j);
   return j;
 };
 C.logout = msg => { C.clearAuth(); C.state.token = ''; if (C.cleanup) { try { C.cleanup(); } catch {} } C.cleanup = null; if (C.onLogout) C.onLogout(msg); };
+
+// 주간 이모지는 표시 전용. 로그인명, 상대 선택 값, 게임 상태 키는 그대로 유지.
+let badgeTimer=0,badgeUntil=0;
+C.rankEmojiRev=0;
+C.displayName=name=>{
+  const b=C.state.rankEmoji;
+  const emoji=b&&performance.now()<badgeUntil&&Object.hasOwn(b.names,name)?b.names[name]:'';
+  return emoji?emoji+' '+name:name;
+};
+function drawBadgeName(){const target=$('#whoName');if(target)target.textContent=C.displayName(C.state.name);}
+C.applyRankEmoji=b=>{
+  const old=C.state.rankEmoji;
+  if(old&&old.now>b.now)return;
+  if(!old||old.cutoff!==b.cutoff||JSON.stringify(old.names)!==JSON.stringify(b.names))C.rankEmojiRev++;
+  C.state.rankEmoji=b;badgeUntil=performance.now()+Math.max(0,b.expires-b.now);
+  clearTimeout(badgeTimer);drawBadgeName();
+  badgeTimer=setTimeout(()=>{C.rankEmojiRev++;drawBadgeName();},Math.max(0,b.expires-b.now));
+};
+C.resetRankEmoji=()=>{clearTimeout(badgeTimer);badgeUntil=0;delete C.state.rankEmoji;C.rankEmojiRev++;drawBadgeName();};
 
 // ── 칩 표시 ──
 C.setChips = n => {

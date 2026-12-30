@@ -46,7 +46,7 @@
       prompt = el('dialog', 'room-start-dialog');
       promptedRoom = r.id;
       const title = el('h3', '', full ? '인원이 다 찼어요. 시작할까요?' : '상대방이 들어왔어요. 시작할까요?');
-      const count = el('p', 'note', `${NAME[game]} · ${r.players.length}/${MAX[game]}명\n${r.players.join(', ')}`);
+      const count = el('p', 'note', `${NAME[game]} · ${r.players.length}/${MAX[game]}명\n${r.players.map(C.displayName).join(', ')}`);
       const actions = el('div', 'rowbtn');
       actions.append(el('button', 'btn', '시작하기', () => startRoom(r)), el('button', 'btn ghost', '더 기다리기', dismiss));
       prompt.append(title, count, actions);
@@ -84,7 +84,7 @@
         if (s.ok || r.forced) {
           if (r.status === 'done') {
             const win = r.winners.includes(r.me);
-            C.toast(win ? `${NAME[r.game]} 승리! ${won(r.payout??s.payout)} 지급` : `${NAME[r.game]} 패배… ${r.winners.join(', ')}님이 이겼어요.`);
+            C.toast(win ? `${NAME[r.game]} 승리! ${won(r.payout??s.payout)} 지급` : `${NAME[r.game]} 패배… ${r.winners.map(C.displayName).join(', ')}님이 이겼어요.`);
             if (win) { C.sfx('win'); C.confetti(30); } else C.sfx('lose');
           } else if (s.payout||r.payout) C.toast(`취소된 방 · ${won(s.payout||r.payout)} 돌려받았어요`);
         }
@@ -109,7 +109,7 @@
           if (r.status === 'done' || r.status === 'cancel' || leftEarly) { ROSTERS.delete(r.id); if (promptedRoom === r.id) dismiss(); await settle(r); continue; }
           checkRoster(r);
           const row = el('div', 'room'), tx = el('div', 'tx');
-          tx.append(el('b', null, `${r.forced?'⚔️ 야차 · ':''}${r.host}님의 방 · 배팅 ${won(r.bet)}`), el('span', null, r.status === 'wait' ? `${r.players.join(', ')} (${r.players.length}/${MAX[game]})` : '진행 중'));
+          tx.append(el('b', null, `${r.forced?'⚔️ 야차 · ':''}${C.displayName(r.host)}님의 방 · 배팅 ${won(r.bet)}`), el('span', null, r.status === 'wait' ? `${r.players.map(C.displayName).join(', ')} (${r.players.length}/${MAX[game]})` : '진행 중'));
           row.append(tx);
           if (r.status === 'play') { row.append(el('button', 'btn small', '입장', () => { entered.add(r.id); stop(); onEnter(r); })); if (!entered.has(r.id) && r.starts_in !== undefined) { /* 한 번은 자동으로 들어감 */ entered.add(r.id); stop(); onEnter(r); return; } }
           else if(r.forced){
@@ -130,7 +130,7 @@
         openBox.innerHTML = '';
         for (const r of open.rooms.filter(x => !x.joined && !x.gone)) {
           const row = el('div', 'room'), tx = el('div', 'tx');
-          tx.append(el('b', null, `${r.host}님의 방`), el('span', null, `배팅 ${won(r.bet)} · ${r.count}/${r.max}`));
+          tx.append(el('b', null, `${C.displayName(r.host)}님의 방`), el('span', null, `배팅 ${won(r.bet)} · ${r.count}/${r.max}`));
           const j = el('button', 'btn small', '들어가기', async () => { try { await C.api({ do: 'gm_join', id: r.id }); await C.api({ do: 'me' }); load(); } catch (e) { C.toast(e.message); } });
           j.disabled = restricted||C.state.chips < r.bet || r.count >= r.max; if (r.count >= r.max) j.textContent = '만석'; row.append(tx, j); openBox.append(row);
         }

@@ -15,6 +15,7 @@
   C.pvpRoom = (room, opt) => {
     const body = C.gameFrame(opt.title, () => { stop(); opt.back(); });
     const box = el('div'); body.append(box);
+    let badgeRevision=-1;
     let alive = true, timer = 0, last = -1, cur = room, settled = false;
     const stop = () => { alive = false; clearTimeout(timer); };
     C.setCleanup(stop);
@@ -30,7 +31,7 @@
     function apply(r) {
       if (!alive || r.seq < last) return; // 늦게 도착한 조회로 교환 전 패가 다시 표시되지 않게 함
       cur = r;
-      if (r.seq !== last) { last = r.seq; box.innerHTML = ''; opt.render(box, r, act); }
+      if (r.seq !== last || badgeRevision!==C.rankEmojiRev) { badgeRevision=C.rankEmojiRev; last = r.seq; box.innerHTML = ''; opt.render(box, r, act); }
       const t = box.querySelector('.tm'); if (t) t.textContent = `${Math.ceil(r.wait_ms / 1000)}초`;
       if (r.status === 'done' || r.status === 'cancel') finishUp(r);
     }
@@ -53,7 +54,7 @@
     const box = el('div', 'bigmsg ' + (win ? 'win' : 'lose'));
     box.textContent = r.status === 'cancel' ? '판이 취소됐어요 · 배팅을 돌려받아요'
       : win ? `${n > 1 ? '무승부 · 판돈을 나눠요' : '승리!'}\n${won(pay)} 지급 · 순손익 ${pay - r.bet >= 0 ? '+' : '−'}${won(Math.abs(pay - r.bet))}`
-      : `${r.winners.join(', ')} 님이 이겼어요\n−${won(Math.abs(r.net ?? -r.bet))}`;
+      : `${r.winners.map(C.displayName).join(', ')} 님이 이겼어요\n−${won(Math.abs(r.net ?? -r.bet))}`;
     return box;
   };
   C.pvpButtons = (r, act, back, quitName = 'gm_quit') => {

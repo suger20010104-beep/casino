@@ -9,7 +9,8 @@
     hide:['🔒','내 랭킹 숨기기','48시간 동안 모든 회원에게 내 순위·이름 비공개 (마스터 제외)'],
     duel:['⚔️','1대1 야차권','상대 및 게임 선택 · 거절 불가 · 각 200칩 · 승리 총 800칩'],
     unlimited:['∞','게임 횟수 무제한권','24시간 동안 게임의 일일 횟수 제한 해제'],
-    boost:['✦','2배 이벤트권','24시간 동안 승리 지급 2배 · 손실 절반 (야차 제외)']
+    boost:['✦','2배 이벤트권','24시간 동안 승리 지급 2배 · 손실 절반 (야차 제외)'],
+    rankcolor:['🌈','이름 색상 변경권','랭킹에 표시되는 내 이름의 RGB 색상 변경']
   };
   const DEFAULT={text:'#ffeaf6',background:'#050004',accent:'#ff3fb8'};
   const keys=Object.keys(INFO);
@@ -55,7 +56,7 @@
       const dot=$('#shopDot');if(dot)dot.hidden=!r.duels.length;
       for(const d of r.duels) if(!seenDuels.has(d.id)){
         seenDuels.add(d.id);
-        if(d.challenger!==C.state.name){C.sfx('room_join');C.toast(`⚔️ ${d.challenger}님의 야차 신청! 상점에서 확인하세요.`,4000);}
+        if(d.challenger!==C.state.name){C.sfx('room_join');C.toast(`⚔️ ${C.displayName(d.challenger)}님의 야차 신청! 상점에서 확인하세요.`,4000);}
       }
       const box=$('#duelLobby');if(box) paintDuels(box,r.duels);
     }
@@ -65,7 +66,7 @@
     box.innerHTML='';box.hidden=!list.length;
     for(const d of list){
       const card=el('div','panel shop-duel');
-      card.append(el('b',null,`⚔️ 야차 · ${GAME[d.game]?.[0]||d.game}`),el('p','note',`${d.challenger} vs ${d.opponent}\n각 200칩 · 승리 지급 800칩`),el('button','btn small','대결 확인',()=>C.openDuel(d)));
+      card.append(el('b',null,`⚔️ 야차 · ${GAME[d.game]?.[0]||d.game}`),el('p','note',`${C.displayName(d.challenger)} vs ${C.displayName(d.opponent)}\n각 200칩 · 승리 지급 800칩`),el('button','btn small','대결 확인',()=>C.openDuel(d)));
       box.append(card);
     }
   }
@@ -93,17 +94,24 @@
       const active=Object.entries(data.effects||{}).filter(([k])=>INFO[k]);if(active.length){const panel=el('div','panel shop-active');panel.append(el('b',null,'사용 중인 아이템'));for(const [k,end] of active)panel.append(el('p','note',`${INFO[k][1]} · ${timeLeft(end,data.now)} 남음`));view.append(panel);}
       if(tab==='store'){for(const kind of keys){const price=data.catalog[kind].price;view.append(itemCard(kind,`${won(price)} 구매`,price,async()=>{if(!confirm(`${INFO[kind][1]}을(를) ${won(price)}에 구매할까요?`))return;const r=await request({do:'item_buy',kind,id:newId()});if(r&&alive){data=r;C.toast('보관함에 추가했어요.');render();}}));}}
       else{if(!data.items.length)view.append(el('div','empty','보관함이 비어 있어요.'));for(const kind of keys){const items=data.items.filter(i=>i.kind===kind);if(items.length)view.append(itemCard(kind,`${items.length}개 · 사용`,null,()=>use(items[0])));}}
-      view.append(el('p','note','같은 기간제 아이템을 다시 사용하면 남은 시간에 사용 시간이 더해져요. 테마·글꼴은 다음 변경까지 유지돼요.'));
+      view.append(el('p','note','같은 기간제 아이템을 다시 사용하면 남은 시간에 사용 시간이 더해져요. 테마·글꼴·랭킹 이름 색상은 다음 변경까지 유지돼요.'));
     }
     async function execute(item,extra={}){const r=await request({do:item.kind==='duel'?'item_duel':'item_use',itemId:item.id,...extra});if(r&&alive){data=r;tab='bag';C.toast(item.kind==='duel'?'야차 신청 완료! 상대가 준비하면 시작해요.':'아이템을 사용했어요.');render();}}
     async function use(item){
-      if(!['theme','font','duel'].includes(item.kind)){if(confirm(`${INFO[item.kind][1]}을(를) 사용할까요?`))execute(item);return;}
+      if(!['theme','font','duel','rankcolor'].includes(item.kind)){if(confirm(`${INFO[item.kind][1]}을(를) 사용할까요?`))execute(item);return;}
       title();const panel=el('div','panel shop-editor');panel.append(el('h3',null,INFO[item.kind][1]));view.append(panel);
       if(item.kind==='theme'){
         const t={...DEFAULT,...data.preferences.theme};const preview=el('div','shop-preview','괴담 카지노 · 미리보기');
         const update=()=>{preview.style.color=t.text;preview.style.background=t.background;preview.style.borderColor=t.accent;};
         for(const [key,label] of [['text','글자색'],['background','배경색'],['accent','포인트 배경색']])rgbRows(panel,label,t[key],val=>{t[key]=val;update();});
         update();panel.append(preview,el('button','btn','이 색상으로 적용',()=>execute(item,{theme:t})));
+      }else if(item.kind==='rankcolor'){
+        let color=data.preferences.rankColor||'#ffeaf6';
+        const preview=el('div','shop-preview rank-color-preview'),name=el('span',null,C.displayName(C.state.name));
+        preview.append(el('span','rank-color-label','랭킹 이름 미리보기'),name);
+        const update=()=>{name.style.color=color;};
+        rgbRows(panel,'랭킹 이름 색상',color,val=>{color=val;update();});
+        update();panel.append(preview,el('p','note','다른 회원도 이 색상으로 내 이름을 볼 수 있어요. 랭킹에서만 적용되며, 어두운 색상은 배경에 따라 잘 안 보일 수 있어요.'),el('button','btn','이 이름 색상으로 적용',()=>execute(item,{color})));
       }else if(item.kind==='font'){
         const select=el('select','shop-select');FONTS.forEach((f,i)=>{const op=el('option',null,FONT_NAMES[i]);op.value=String(i);select.append(op);});select.value=String(data.preferences.font??0);
         const sample=el('div','shop-preview','괴담 카지노\n행운의 밤이에요! 1234567890');
@@ -113,9 +121,9 @@
         panel.append(el('p','note','상대방은 거절할 수 없어요. 두 사람에게 200칩씩 차감되며, 상대방은 마이너스 잔액이 될 수 있어요. 승리 시 총 800칩 지급, 무승부 시 반환. 이벤트권은 적용되지 않아요.'));
         const r=await request({do:'item_members'});if(!alive||!panel.isConnected)return;if(!r||!r.members.length){panel.append(el('div','empty','신청할 회원이 없어요.'));}else{
           const members=el('select','shop-select'),games=el('select','shop-select'); members.setAttribute('aria-label','상대 회원');games.setAttribute('aria-label','게임 선택');
-          for(const name of r.members){const o=el('option',null,name);o.value=name;members.append(o);}
+          for(const name of r.members){const o=el('option',null,C.displayName(name));o.value=name;members.append(o);}
           for(const [k,[name]] of Object.entries(GAME)){const o=el('option',null,name);o.value=k;games.append(o);}
-          panel.append(el('label',null,'상대 회원 선택'),members,el('label',null,'게임 선택'),games,el('button','btn red','야차 신청하기',()=>{if(confirm(`${members.value}님에게 야차를 신청할까요? 내 배팅 200칩이 즉시 차감됩니다.`))execute(item,{to:members.value,game:games.value});}));
+          panel.append(el('label',null,'상대 회원 선택'),members,el('label',null,'게임 선택'),games,el('button','btn red','야차 신청하기',()=>{if(confirm(`${C.displayName(members.value)}님에게 야차를 신청할까요? 내 배팅 200칩이 즉시 차감됩니다.`))execute(item,{to:members.value,game:games.value});}));
         }
       }
       const back=el('button','btn ghost','보관함으로',()=>{apply(data.preferences);render();});panel.append(back);

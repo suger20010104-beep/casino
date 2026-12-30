@@ -4,13 +4,13 @@
     title: '블랙잭 · 유저 대결', back,
     render(box, r, act) {
       const felt = el('div', 'felt bj-pvp-felt'); box.append(felt);
-      felt.append(el('div', 'bigmsg', r.status === 'done' ? (r.log || '결과') : r.turn === r.me ? '내 차례예요 — 히트 또는 스탠드' : `${r.turn} 님 차례예요`));
+      felt.append(el('div', 'bigmsg', r.status === 'done' ? (r.log || '결과') : r.turn === r.me ? '내 차례예요 — 히트 또는 스탠드' : `${C.displayName(r.turn)} 님 차례예요`));
       for (const p of r.players) {
         const out = r.out.includes(p), mineRow = p === r.me;
         const row = el('div', 'prow' + (r.turn === p && r.status === 'play' ? ' turn' : '') + (mineRow ? ' me' : ''));
         const tot = r.totals[p];
         const state = out ? '포기' : r.fin[p] ? (tot > 21 ? '버스트' : '멈춤') : '';
-        const lab = el('div', 'lab'); lab.append(el('span', null, `${p}${mineRow ? ' (나)' : ''}`), el('b', null, `${tot !== undefined ? tot + '점 ' : ''}${state}`));
+        const lab = el('div', 'lab'); lab.append(el('span', null, `${C.displayName(p)}${mineRow ? ' (나)' : ''}`), el('b', null, `${tot !== undefined ? tot + '점 ' : ''}${state}`));
         const cards = el('div', 'cards'); (r.shown[p] || []).forEach(c => cards.append(C.card(c)));
         row.append(lab, cards); felt.append(row);
       }

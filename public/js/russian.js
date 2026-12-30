@@ -154,14 +154,14 @@
           for (const p of r.players) {
             const out = r.out.includes(p), turn = p === r.turn && r.status === 'play';
             const person = el('div', 'rr-person' + (out ? ' out' : '') + (turn ? ' turn' : ''));
-            person.append(el('b', '', p + (p === r.me ? ' (나)' : '')), el('span', '', out ? '탈락' : turn ? (p === r.me ? '내 차례' : '진행 중') : r.winners.includes(p) ? '승리' : '대기'));
+            person.append(el('b', '', C.displayName(p) + (p === r.me ? ' (나)' : '')), el('span', '', out ? '탈락' : turn ? (p === r.me ? '내 차례' : '진행 중') : r.winners.includes(p) ? '승리' : '대기'));
             roster.append(person);
           }
           box.append(roster);
           const opponent = r.turn && r.turn !== r.me ? r.turn : r.players.find(p => p !== r.me && !r.out.includes(p)) || r.players.find(p => p !== r.me) || '상대';
-          const title = el('div', 'bigmsg', r.status === 'play' ? (r.turn === r.me ? '당신의 차례예요!' : `${r.turn}님의 차례예요…`) : '대결 종료');
+          const title = el('div', 'bigmsg', r.status === 'play' ? (r.turn === r.me ? '당신의 차례예요!' : `${C.displayName(r.turn)}님의 차례예요…`) : '대결 종료');
           box.append(title);
-          const g = gunTable(box, opponent);
+          const g = gunTable(box, C.displayName(opponent));
           g.aim(r.turn === r.me);
           g.left(Math.max(0, 6 - (r.rrStep ?? 0)));
           box.append(el('p', 'note', `라운드 ${r.rrRound ?? 1} · 판돈 ${won(r.pot)} · 내 배팅 ${won(r.bet)}`));
@@ -201,7 +201,7 @@
         for (const m of matches) {
           const other = m.a === m.me ? m.b : m.a;
           if (m.status === 'done' || m.status === 'cancel') { await settle(m); continue; }
-          const row = el('div', 'room'), tx = el('div', 'tx'); tx.append(el('b', null, `${other}님 · ${won(m.bet)}`));
+          const row = el('div', 'room'), tx = el('div', 'tx'); tx.append(el('b', null, `${C.displayName(other)}님 · ${won(m.bet)}`));
           if (m.status === 'play') {
             tx.append(el('span', null, m.turn === m.me ? '내 차례!' : '상대 차례'));
             row.append(tx, el('button', 'btn small', '입장', () => match(m.id)));
@@ -226,7 +226,7 @@
       try {
         const r = await C.api({ do: 'rr_settle', id: m.id });
         await C.api({ do: 'rr_ack', id: m.id });
-        if (r.ok && m.status === 'done') C.toast(m.winner === m.me ? `러시안룰렛 승리! +${won(r.payout)}` : `${m.winner}님이 이겼어요. −${won(m.bet)}`);
+        if (r.ok && m.status === 'done') C.toast(m.winner === m.me ? `러시안룰렛 승리! +${won(r.payout)}` : `${C.displayName(m.winner)}님이 이겼어요. −${won(m.bet)}`);
         else if (r.ok && r.payout) C.toast(`취소된 대결 · ${won(r.payout)} 돌려받았어요`);
       } catch {}
     }
@@ -236,7 +236,7 @@
       try { m = (await C.api({ do: 'rr_get', id })).match; } catch (e) { C.toast(e.message); return legacyPvp(); }
       const other = m.a === m.me ? m.b : m.a;
       const info = el('div', 'bigmsg', ''); body.append(info);
-      const g = gunTable(body, other); g.left(6 - m.n);
+      const g = gunTable(body, C.displayName(other)); g.left(6 - m.n);
       const row = el('div'); body.append(row);
       let seen = m.n, busy = false, finished = false;
       const pullBtn = el('button', 'btn red', '방아쇠 당기기', async () => {
@@ -267,7 +267,7 @@
           if (nm.shot) await g.fire(true, loserMe);
           const win = nm.winner === nm.me;
           info.className = 'bigmsg ' + (win ? 'win' : 'lose');
-          info.textContent = nm.shot ? (win ? `${other}님이 걸렸어요!\n+${won(nm.bet * 2)}` : `탕! 당신이 걸렸어요…\n−${won(nm.bet)}`) : (win ? `${other}님이 나갔어요.\n+${won(nm.bet * 2)}` : `졌어요…\n−${won(nm.bet)}`);
+          info.textContent = nm.shot ? (win ? `${C.displayName(other)}님이 걸렸어요!\n+${won(nm.bet * 2)}` : `탕! 당신이 걸렸어요…\n−${won(nm.bet)}`) : (win ? `${C.displayName(other)}님이 나갔어요.\n+${won(nm.bet * 2)}` : `졌어요…\n−${won(nm.bet)}`);
           C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(30);
           pullBtn.hidden = true; giveUp.hidden = true;
           await settle(nm); await refresh();
@@ -275,7 +275,7 @@
         }
         if (nm.status === 'cancel') { info.textContent = '대결이 취소됐어요.\n건 칩은 돌려받아요.'; finished = true; await settle(nm); await refresh(); return; }
         g.aim(mineTurn);
-        info.className = 'bigmsg'; info.textContent = `배팅 ${won(nm.bet)}\n` + (mineTurn ? '당신의 차례예요!' : `${other}님의 차례예요…`);
+        info.className = 'bigmsg'; info.textContent = `배팅 ${won(nm.bet)}\n` + (mineTurn ? '당신의 차례예요!' : `${C.displayName(other)}님의 차례예요…`);
         pullBtn.disabled = !mineTurn; pullBtn.hidden = false;
       }
       await show(m);

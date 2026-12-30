@@ -39,33 +39,51 @@
     timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit'
   }).format(new Date(ms));
 
-  function paintRanking(view, r) {
+  const emojis=['👑','💎','🌙','⭐','✨','🔥','🖤','💜','💖','🌹','🦋','🐈‍⬛','🐱','🐶','🦊','🐺','🐻','🐰','🐹','🐥','🦦','🐉','🦅','🦉','🐍','🦈','🍀','🍒','🍓','🍋','🎀','🎲','🎰','🃏','⚡','🕯️','🎵','☠️','👻','🔮','🧸','🍷'];
+  const display=name=>C.displayName?.(name)??name;
+  const colorName=(node,color)=>{if(typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))node.style.color=color;return node;};
+  function emojiPanel(view,r,select){
+    const b=r.rankEmoji;if(!b?.eligible)return;
+    const box=el('div','panel rank-emoji');
+    box.append(el('h3',null,'주간 랭킹 이모지'),el('p','note','축하해요! 이번 주 1~3위 특전으로 닉네임 앞에 이모지를 달 수 있어요.'),el('div','rank-emoji-preview',b.emoji?b.emoji+' '+C.state.name:C.state.name),el('p','note',rankDate(b.expires)+'까지 적용 · 언제든 변경 가능'));
+    const grid=el('div','rank-emoji-grid');
+    for(const emoji of emojis){const btn=el('button','rank-emoji-option'+(b.emoji===emoji?' on':''),emoji,()=>select(emoji,b.cutoff));btn.setAttribute('aria-label',emoji+' 선택');btn.setAttribute('aria-pressed',String(b.emoji===emoji));grid.append(btn);}
+    box.append(grid,el('div','rowbtn'));
+    box.children[box.children.length-1].append(el('button','btn ghost small','직접 입력',()=>{const v=prompt('원하는 이모지 한 개를 입력해 주세요.',b.emoji);if(v!==null&&v.trim())select(v.trim(),b.cutoff);}),el('button','btn ghost small','이모지 해제',()=>select('',b.cutoff)));
+    view.append(box);
+  }
+  function winnerLabel(winner){
+    if(!winner||winner.hidden)return el('b',null,winner?'이번 주 1등 · 비공개':'이번 주 랭킹 확정');
+    const label=el('b',null,'이번 주 1등 · ');label.append(colorName(el('span',null,display(winner.name)),winner.color));return label;
+  }
+  function paintRanking(view, r,select) {
     view.innerHTML = ''; view.append(el('h2', 'title', '랭킹 · 보유 칩'));
     if (r.hidden) {
       const lock = el('div', 'hero rank-notice');
       lock.append(el('div', 'rank-medal', '🔒'), el('b', null, '랭킹 비공개 중'),
         el('p', null, '금요일 0시부터 일요일 오후 6시까지 랭킹을 숨겨요.'),
         el('p', 'rank-open-time', `${rankDate(r.opensAt)} 공개`),
-        el('p', null, '공개 시점의 1등에게 주간 보상 기회가 주어져요.'));
-      view.append(lock); return;
+        el('p', null, '공개 시점의 1등에게 아이템, 1~3위에게 주간 이모지 권한이 주어져요.'));
+      view.append(lock); emojiPanel(view,r,select); return;
     }
     const mine = r.me;
     if (r.frozen) {
       const hero = el('div', 'hero rank-notice');
-      hero.append(el('div', 'rank-medal', '♛'), el('b', null, r.winner ? (r.winner.hidden?'이번 주 1등 · 비공개':`이번 주 1등 · ${r.winner.name}`) : '이번 주 랭킹 확정'),
+      hero.append(el('div', 'rank-medal', '♛'), winnerLabel(r.winner),
         el('p', null, `${rankDate(r.cutoff)} 기준 확정 순위`));
       if (r.winner && !r.winner.hidden) hero.append(el('p', 'rank-open-time', won(r.winner.chips)),
         el('p', null, r.winner.status === 'pending_item' ? '1등 보상 지급 대기' : `1등 보상 · ${r.winner.item??'랜덤 아이템'} 지급 완료`));
       view.append(hero);
       if (mine.rank === 1) view.append(el('div', 'panel rank-mine', '축하해요! 이번 주 1등이에요!\n상점 보관함에서 랜덤 보상 아이템을 확인해 주세요.'));
     } else {
-      view.append(el('p', 'note', '첫 주간 랭킹 확정 전이에요. 일요일 오후 6시 기준으로 1등을 확정해요.'));
+      view.append(el('p', 'note', '첫 주간 랭킹 확정 전이에요. 일요일 오후 6시 기준으로 주간 순위를 확정해요.'));
     }
+    emojiPanel(view,r,select);
     view.append(el('p', 'note', r.ownHidden?'내 랭킹 숨기기 적용 중':mine.rank == null ? `전체 ${r.total}명 · 확정된 내 순위가 없어요.` : `전체 ${r.total}명 중 내 순위는 ${mine.rank}위 (${won(mine.chips)})`));
     r.board.forEach((u, i) => {
       const place = u.place ?? i + 1;
       const row = el('div', 'rank' + (mine.rank === place && u.name === mine.name ? ' me' : ''));
-      row.append(el('div', 'no', place < 4 ? ['♛', '♕', '♗'][place - 1] : String(place)), el('div', 'nm', u.name), el('div', 'v', won(u.chips)));
+      row.append(el('div', 'no', place < 4 ? ['♛', '♕', '♗'][place - 1] : String(place)), colorName(el('div', 'nm', u.emoji ? u.emoji+' '+u.name : display(u.name)),u.color), el('div', 'v', won(u.chips)));
       view.append(row);
     });
     if (!r.board.length) view.append(el('div', 'empty', '아직 아무도 없어요.'));
@@ -73,7 +91,7 @@
   }
 
   C.tabs.board = view => {
-    let alive = true, timer = null, boundaryTimer = null, pending = false, boundary = 0;
+    let alive = true, timer = null, boundaryTimer = null, pending = false, boundary = 0, saving = false;
     const loading = () => { view.innerHTML = ''; view.append(el('h2', 'title', '랭킹 · 보유 칩'), el('div', 'empty', '랭킹 공개 여부 확인 중…')); };
     const refresh = async () => {
       if (!alive || pending) return;
@@ -90,7 +108,7 @@
         // 일반 폴링 요청이 지연되더라도 공개 종료 시각에 이미 렌더된 보유 칩을 지운다.
         if (!r.hidden) boundaryTimer = setTimeout(() => { if (alive) { loading(); refresh(); } }, Math.max(0, left));
         if (!r.hidden && left <= 0) { loading(); delay = 250; }
-        else { paintRanking(view, r); delay = Math.min(30000, Math.max(100, left)); }
+        else { paintRanking(view, r,select); delay = Math.min(30000, Math.max(100, left)); }
       } catch (e) {
         if (!alive) return;
         view.innerHTML = ''; view.append(el('h2', 'title', '랭킹 · 보유 칩'), el('div', 'empty', e.message));
@@ -100,6 +118,12 @@
         if (alive) timer = setTimeout(refresh, delay);
       }
     };
+    async function select(emoji,cutoff){
+      if(saving||!alive)return;saving=true;
+      try{await C.api({do:'rank_emoji_set',emoji,cutoff});C.toast(emoji?'닉네임 이모지를 설정했어요.':'이모지를 해제했어요.');}
+      catch(e){C.toast(e.message);}
+      finally{saving=false;if(alive){if(pending){setTimeout(refresh,300);}else refresh();}}
+    }
     const visibility = () => { if (!document.hidden && alive) { loading(); refresh(); } };
     document.addEventListener('visibilitychange', visibility);
     C.setCleanup(() => { alive = false; clearTimeout(timer); clearTimeout(boundaryTimer); document.removeEventListener('visibilitychange', visibility); });

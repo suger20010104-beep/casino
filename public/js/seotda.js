@@ -78,7 +78,7 @@
             const row = el('div', 'prow' + (mine ? ' me' : ''));
             const dec = r.dec && r.dec[p];
             const state = r.status === 'done' ? (dec === 'go' ? '승부' : '다이') : out ? '포기' : r.decided[p] ? '선택 완료' : '고민 중';
-            const lab = el('div', 'lab'); lab.append(el('span', null, `${p}${mine ? ' (나)' : ''}${r.status === 'done' && r.winners.includes(p) ? ' 👑' : ''}`), el('b', null, `${r.names[p] ? r.names[p] + ' · ' : ''}${state}`));
+            const lab = el('div', 'lab'); lab.append(el('span', null, `${C.displayName(p)}${mine ? ' (나)' : ''}${r.status === 'done' && r.winners.includes(p) ? ' 👑' : ''}`), el('b', null, `${r.names[p] ? r.names[p] + ' · ' : ''}${state}`));
             const cards = el('div', 'cards'); (r.shown[p] || []).forEach(c => cards.append(C.hwatu(c)));
             row.append(lab, cards); felt.append(row);
           }

@@ -45,7 +45,7 @@
       }else{
         const form=el('div','panel loan-form');form.append(el('h3',null,'대출 신청'));
         if(data.previous)form.append(el('p','note','신체의 일부를 돌려받았습니다.'));
-        if(!data.eligible)form.append(el('p','note','칩 잔액이 50칩 미만이면 대출을 신청할 수 있어요.'));
+        if(!data.eligible)form.append(el('p','note','칩 잔액이 100칩 미만이면 대출을 신청할 수 있어요.'));
         else {
           form.append(el('p','note',`최소 ${won(data.min)} · 최대 ${won(data.limit)}\n30시간 이내에 갚지 않으면 연체 페널티가 적용돼요.`));
           borrowInput=number(Math.max(data.min,Math.min(data.limit,Number(oldBorrow)||data.limit)),data.min,data.limit,'대출 신청 칩');

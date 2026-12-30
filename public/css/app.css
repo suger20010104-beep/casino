@@ -628,3 +628,16 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 .loan-input{width:100%;min-height:42px;padding:7px;min-width:0;border-radius:8px;border:1px solid var(--gold3);background:var(--bg);color:var(--cream);text-align:center;font-size:20px;font-weight:800}
 .loan-foot{white-space:pre-line}
 @media(max-width:380px){#tabs button{font-size:11px} .loan-line{gap:6px;font-size:12px}}
+
+/* 주간 닉네임 이모지 */
+.rank-emoji h3{margin:0 0 5px;color:var(--gold2);font-size:clamp(17px,4.7cqw,22px)}
+.rank-emoji .note{margin:5px 0}
+.rank-emoji-preview{padding:9px;margin:8px 0;text-align:center;border-radius:8px;background:var(--bg);font-weight:bold;font-size:clamp(17px,4.8cqw,22px);overflow-wrap:anywhere}
+.rank-emoji-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:10px 0}
+.rank-emoji-option{border:1px solid var(--gold3);border-radius:7px;min-width:0;aspect-ratio:1;background:var(--bg);font-size:clamp(16px,5.2cqw,24px);padding:0;cursor:pointer}
+.rank-emoji-option.on{border-color:var(--gold2);box-shadow:0 0 8px var(--gold2)}
+.rank-emoji .rowbtn{gap:6px}
+@media(max-width:350px){.rank-emoji-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+.rank-color-preview .rank-color-label{display:block;font-size:12px;color:var(--mute);margin-bottom:8px}
+.rank-color-preview{overflow-wrap:anywhere}

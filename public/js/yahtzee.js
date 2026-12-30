@@ -90,7 +90,7 @@
     const room = v.room, me = room.me, other = room.players.find(p => p !== me), ys = room.ys || {};
     const mine = (v.mine && filled(v.mine) >= filled(ys[me])) ? v.mine : (ys[me] || Array(13).fill(null));
     const opp = ys[other] || Array(13).fill(null);
-    const st = { mine: v.init ? (ys[me] || null) : undefined, opp, wait: filled(mine) > filled(opp), name: other }, k = JSON.stringify(st);
+    const st = { mine: v.init ? (ys[me] || null) : undefined, opp, wait: filled(mine) > filled(opp), name: C.displayName(other) }, k = JSON.stringify(st);
     if (k === v.last) return; // 바뀐 게 없으면 화면을 다시 그리지 않음
     v.last = k; f.contentWindow.postMessage({ yzState: st }, '*'); v.init = false;
   }
@@ -109,7 +109,7 @@
     const v = vs; if (!v) return; clearTimeout(v.timer); vs = null;
     const me = room.me, win = (room.winners || []).includes(me), other = room.players.find(p => p !== me);
     const sc = room.scores || {};
-    const text = room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.payout??room.pot)}` : `${(room.winners || []).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
+    const text = room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.payout??room.pot)}` : `${(room.winners || []).map(C.displayName).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
     C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(40);
     const s = await C.settleRoom(room); // 정산 (이긴 사람이 상금 수령)
     const extra = s && s.ok && s.payout ? '' : '';

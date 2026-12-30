@@ -69,7 +69,7 @@
     const hero = el('div', 'hero');
     hero.append(el('b', null, '주간 랭킹 보상'), el('p', null, '매주 일요일 오후 6시 확정 · 1등 자동 기록'),
       el('p', null, `다음 공개: ${format(r.opensAt)}`));
-    box.append(hero, el('p', 'note', '1등에게 상점의 6개 아이템 중 하나가 무작위로 자동 지급돼요.'));
+    box.append(hero, el('p', 'note', '1등에게 상점의 7개 아이템 중 하나가 무작위로 자동 지급돼요.'));
     box.append(el('button', 'btn small ghost', '새로고침', redraw));
     if (!r.weeks.length) { box.append(el('div', 'empty', '아직 확정된 주간 랭킹이 없어요.')); return; }
     for (const week of r.weeks) {

@@ -201,7 +201,7 @@ function tilePress(e,t){
 tileBox.addEventListener('contextmenu',e=>e.preventDefault());
 function tileDraw(){
  const m=tl.m,mine=m.turn===m.me;
- tq('tplayers').textContent=m.players.map(p=>`${p===m.turn?'▶':''}${p}${m.out.includes(p)?'(나감)':` ${m.counts[p]}장`}`).join('  ');
+ tq('tplayers').textContent=m.players.map(p=>`${p===m.turn?'▶':''}${C.displayName(p)}${m.out.includes(p)?'(나감)':` ${m.counts[p]}장`}`).join('  ');
  tq('tinfo').textContent=`${mine?'내 차례':`${m.turn} 차례`} · 상금 ${m.pot}코인 · 더미 ${m.left_pool}장${m.opened.includes(m.me)?'':' · 첫 등록 30↑'}`;
  tq('tmsg').textContent=tl.msg;
  const board=tq('tboard');board.innerHTML='';
@@ -246,7 +246,7 @@ async function tileResult(m) {
   const win = m.winners.includes(m.me);
   const s = await C.settleRoom(m);
   const left = m.out.includes(m.me) && !m.winners.includes(m.me);
-  const text = m.status !== 'done' ? '판이 끝났어요.' : win ? `이겼어요!\n+${won(m.payout??m.pot)}` : left ? `포기했어요.\n${m.winners.join(', ')}님이 이겼어요.` : `${m.winners.join(', ')}님이 이겼어요…`;
+  const text = m.status !== 'done' ? '판이 끝났어요.' : win ? `이겼어요!\n+${won(m.payout??m.pot)}` : left ? `포기했어요.\n${m.winners.map(C.displayName).join(', ')}님이 이겼어요.` : `${m.winners.map(C.displayName).join(', ')}님이 이겼어요…`;
   C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(50);
   const body = C.gameFrame('루미큐브', () => tileBack());
   body.append(el('div', 'bigmsg ' + (win ? 'win' : 'lose'), text), el('p', 'note', m.log || ''), el('button', 'btn', '방 목록으로', () => tileBack()));
