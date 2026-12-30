@@ -90,7 +90,7 @@
     view.append(el('p', 'note', '보유 칩이 같으면 먼저 가입한 회원이 우선이에요.'));
   }
 
-  C.tabs.board = view => {
+  function chipRanking(view) {
     let alive = true, timer = null, boundaryTimer = null, pending = false, boundary = 0, saving = false;
     const loading = () => { view.innerHTML = ''; view.append(el('h2', 'title', '랭킹 · 보유 칩'), el('div', 'empty', '랭킹 공개 여부 확인 중…')); };
     const refresh = async () => {
@@ -128,5 +128,51 @@
     document.addEventListener('visibilitychange', visibility);
     C.setCleanup(() => { alive = false; clearTimeout(timer); clearTimeout(boundaryTimer); document.removeEventListener('visibilitychange', visibility); });
     loading(); refresh();
+  };
+  function gameKingRanking(view){
+    let alive=true,pending=false,timer=null,boundaryTimer=null;
+    const loading=()=>{view.innerHTML='';view.append(el('h2','title','이번 주 게임 왕'),el('div','empty','공개 여부 확인 중…'));};
+    function paint(r){
+      view.innerHTML='';view.append(el('h2','title','이번 주 게임 왕'));
+      if(r.hidden){const lock=el('div','hero rank-notice');lock.append(el('div','rank-medal','🔒'),el('b',null,'게임 왕 랭킹 비공개 중'),el('p',null,'매주 일요일 오후 6시부터 자정까지만 공개돼요.'),el('p','rank-open-time',rankDate(r.opensAt)+' 공개'));view.append(lock);return;}
+      const hero=el('div','hero rank-notice');
+      hero.append(el('div','rank-medal','♛'),el('b',null,'주간 최다 플레이 랭킹'),el('p',null,`${rankDate(r.from)} ~ ${rankDate(r.cutoff)}`),el('p',null,'일요일 자정까지 공개 · 완료된 게임 횟수 기준'));view.append(hero);
+      if(r.ownHidden)view.append(el('p','note','내 랭킹 숨기기 적용 중'));
+      for(const u of r.board){
+        const card=el('div','king-card'),row=el('div','rank'+(u.name===C.state.name?' me':''));
+        row.append(el('div','no',u.place<4?['♛','♕','♗'][u.place-1]:String(u.place)),colorName(el('div','nm',display(u.name)),u.color),el('div','v',`총 ${u.plays}회`));
+        const games=el('div','king-games');for(const g of u.games)games.append(el('div',null,`${g.label} ${g.plays}회`));
+        card.append(row,games);view.append(card);
+      }
+      if(!r.board.length)view.append(el('div','empty','이번 주에 공개할 완료 게임 기록이 없어요.'));
+      view.append(el('p','note','완료한 게임만 집계해요. 동률이면 먼저 가입한 회원이 우선이에요.'));
+    }
+    async function refresh(){
+      if(!alive||pending)return;pending=true;clearTimeout(timer);let delay=30000;const started=performance.now();
+      try{const r=await C.api({do:'game_king'});if(!alive)return;
+        const left=Math.max(0,r.nextChangeAt-r.now-(performance.now()-started));clearTimeout(boundaryTimer);
+        if(!r.hidden)boundaryTimer=setTimeout(()=>{if(alive){loading();refresh();}},left);
+        if(!r.hidden&&left<=0){loading();delay=250;}else{paint(r);delay=Math.min(30000,Math.max(100,left));}
+      }catch(e){if(alive){view.innerHTML='';view.append(el('h2','title','이번 주 게임 왕'),el('div','empty',e.message));}delay=5000;}
+      finally{pending=false;if(alive)timer=setTimeout(refresh,delay);}
+    }
+    const visibility=()=>{if(!document.hidden&&alive){loading();refresh();}};
+    document.addEventListener('visibilitychange',visibility);
+    C.setCleanup(()=>{alive=false;clearTimeout(timer);clearTimeout(boundaryTimer);document.removeEventListener('visibilitychange',visibility);});
+    loading();refresh();
+  }
+  C.tabs.board=view=>{
+    view.innerHTML='';const nav=el('div','rowbtn rank-switch'),content=el('div');view.append(nav,content);
+    let selected=null;
+    function pick(mode){
+      if(selected===mode)return;
+      if(selected!==null&&C.cleanup){C.cleanup();C.cleanup=null;}
+      selected=mode;nav.innerHTML='';
+      for(const [key,label] of [['chips','보유 칩 랭킹'],['king','이번 주 게임 왕']]){
+        const b=el('button','btn small'+(mode===key?'':' ghost'),label,()=>pick(key));b.setAttribute('aria-pressed',String(mode===key));nav.append(b);
+      }
+      if(mode==='chips')chipRanking(content);else gameKingRanking(content);
+    }
+    pick('chips');
   };
 })();

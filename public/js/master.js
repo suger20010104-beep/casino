@@ -59,8 +59,47 @@
         el('button', null, '비번 변경', async () => { const pw = prompt(`${u.name}의 새 비밀번호 (1~30자)`); if (!pw) return; try { await call({ do: 'master_pw_set', to: u.name, pw }); C.toast('바꿨어요.'); redraw(); } catch (e) { C.toast(e.message); } }),
         el('button', null, '이름 변경', async () => { const nn = prompt(`${u.name}의 새 이름`); if (!nn) return; try { await call({ do: 'master_rename', to: u.name, name: nn }); redraw(); } catch (e) { C.toast(e.message); } }),
         el('button', null, '탈퇴', async () => { if (!confirm(`${u.name}님을 탈퇴시킬까요? 칩과 기록이 모두 사라져요.`)) return; try { await call({ do: 'master_delete', to: u.name }); redraw(); } catch (e) { C.toast(e.message); } }));
-      row.append(acts); box.append(row);
+      const panel=el('div','m-game-log');panel.hidden=true;
+      const logs=el('button',null,'로그 보기',()=>{
+        panel.hidden=!panel.hidden;logs.textContent=panel.hidden?'로그 보기':'로그 닫기';
+        if(!panel.hidden)memberGameLog(panel,u.name);
+      });
+      acts.append(logs);row.append(acts,panel);box.append(row);
     }
+  }
+
+  const signed=n=>(n>0?'+':'')+won(n);
+  const gameNames={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브'};
+  const modeNames={dealer:'딜러전',solo:'혼자 하기',pvp:'유저 대결',duel:'야차'};
+  const resultNames={win:'승리',lose:'패배',tie:'무승부',push:'무승부',blackjack:'블랙잭',bust:'버스트',die:'기권',forfeit:'중단',cancel:'취소'};
+  const logDate=ms=>new Date(ms).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  async function memberGameLog(panel,name,page=0,game=''){
+    const ticket={};panel.logTicket=ticket;
+    panel.innerHTML='';panel.append(el('div','note','게임 로그 불러오는 중…'));
+    try{
+      const r=await call({do:'master_game_log',to:name,page,game});
+      if(panel.logTicket!==ticket||panel.hidden)return;
+      panel.innerHTML='';
+      const total=r.summary.reduce((a,g)=>({plays:a.plays+g.plays,won:a.won+g.won,lost:a.lost+g.lost,net:a.net+g.net}),{plays:0,won:0,lost:0,net:0});
+      panel.append(el('h3',null,'게임별 수익 로그'),el('b',null,`완료 ${total.plays}회 · 순손익 ${signed(total.net)}`),
+        el('div','sub',`획득 +${won(total.won)} · 손실 -${won(total.lost)}`));
+      for(const g of r.summary){
+        const item=el('div','m-log-summary');
+        item.append(el('b',null,`${g.label} · ${g.plays}회`),el('div','sub',`획득 +${won(g.won)} · 손실 -${won(g.lost)} · 순손익 ${signed(g.net)}${g.pending?' · 정산 대기 '+g.pending+'건':''}`));panel.append(item);
+      }
+      const controls=el('div','m-log-controls'),filter=el('select');
+      for(const [value,label] of [['','전체 게임'],...Object.entries(gameNames)]){const o=el('option',null,label);o.value=value;filter.append(o);}
+      filter.value=game;filter.addEventListener('change',()=>memberGameLog(panel,name,0,filter.value));
+      controls.append(filter,el('button','btn small ghost','새로고침',()=>memberGameLog(panel,name,page,game)));panel.append(controls);
+      for(const g of r.logs){
+        const item=el('div','m-log-entry');
+        item.append(el('b',null,`${g.label} · ${modeNames[g.mode]??g.mode} · ${resultNames[g.result]??g.result}`),
+          el('div','sub',`${logDate(g.at)}${g.counted?'':' · 집계 제외'}`),
+          el('div','sub',`배팅 ${won(g.bet)} · ${g.payout==null?'정산 대기': '지급 '+won(g.payout)+' · 순손익 '+signed(g.net)}`));panel.append(item);
+      }
+      if(!r.logs.length)panel.append(el('div','empty','저장된 게임 기록이 없어요.'));
+      const nav=el('div','m-log-controls'),prev=el('button','btn small ghost','이전',()=>memberGameLog(panel,name,page-1,game)),next=el('button','btn small ghost','다음',()=>memberGameLog(panel,name,page+1,game));prev.disabled=page===0;next.disabled=!r.more;nav.append(prev,el('span','note',`${page+1}쪽`),next);panel.append(nav);
+    }catch(e){if(panel.logTicket===ticket&&!panel.hidden){panel.innerHTML='';panel.append(el('div','empty',e.message),el('button','btn small ghost','다시 시도',()=>memberGameLog(panel,name,page,game)));}}
   }
 
   async function rankings(box, redraw) {
