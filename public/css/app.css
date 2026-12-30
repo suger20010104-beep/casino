@@ -676,3 +676,195 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 .m-log-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
 .m-log-controls select{min-width:0;max-width:60%;background:var(--bg);color:var(--gold2);border:1px solid var(--gold3);border-radius:7px;padding:8px}
 .m-log-controls .btn{width:auto;flex:0 1 auto}
+
+/* 홀짝 — 주사위의 실제 숫자는 컵이 열린 뒤에만 표시 */
+.odd-table{min-width:0;background:radial-gradient(ellipse at 50% 76%,var(--panel2),var(--panel) 68%);border:1px solid var(--gold3);border-radius:14px;padding:10px 12px 12px;margin-bottom:12px;box-shadow:inset 0 0 26px #0006}
+.odd-stage{position:relative;isolation:isolate;width:100%;height:clamp(164px,43cqw,222px);overflow:hidden}
+.odd-mat{position:absolute;left:50%;bottom:11%;width:84%;height:33%;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,var(--felt),var(--felt2));border:1px solid var(--gold3);box-shadow:0 8px 12px #0006,inset 0 0 15px #0007}
+.odd-dice{display:flex;position:absolute;left:50%;bottom:27%;gap:12px;transform:translateX(-50%);z-index:2;transition:opacity .16s}
+.odd-die{width:clamp(45px,13cqw,65px);aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px;padding:9px;background:linear-gradient(145deg,#fffdf3,#cbbdba);border:1px solid #fff9;border-radius:11px;box-shadow:0 5px 0 #8d777d,0 9px 12px #000a;transform:rotate(-7deg)}
+.odd-die+.odd-die{transform:rotate(7deg)}
+.odd-pip{align-self:center;justify-self:center;width:78%;aspect-ratio:1;border-radius:100%;background:transparent}
+.odd-pip.on{background:#29212b;box-shadow:inset 0 1px 2px #0009}
+.odd-cup{position:absolute;left:50%;bottom:18%;width:clamp(126px,36cqw,182px);height:clamp(114px,34cqw,165px);z-index:3;transform:translateX(-50%);transform-origin:center 85%;border-radius:31% 31% 17% 17% / 16% 16% 9% 9%;border:2px solid var(--gold3);background:linear-gradient(94deg,#100d15 2%,var(--theme-tint-35,#4a173d) 24%,var(--theme-tint-20,#2a0a22) 58%,#0d0b10 98%);box-shadow:inset 5px 0 10px #fff1,inset -8px 0 12px #0006,0 18px 20px #0008;transition:transform .45s cubic-bezier(.18,.7,.3,1);display:grid;place-items:center}
+.odd-cup:before{content:'';position:absolute;inset:-2px -2px auto;height:20%;border-radius:50%;background:linear-gradient(150deg,var(--theme-tint-35,#4a173d),#100b13);border:2px solid var(--gold3);box-shadow:0 2px 6px #0008}
+.odd-cup-band{position:absolute;bottom:8%;width:100%;height:9%;background:linear-gradient(0deg,var(--gold3),var(--theme-tint-35,#4a173d),var(--gold3));border-radius:0 0 50% 50%}
+.odd-cup-mark{color:var(--gold2);font-size:clamp(24px,8cqw,40px);text-shadow:0 0 10px var(--gold);opacity:.9}
+.odd-stage.rest .odd-cup,.odd-stage.revealed .odd-cup,.odd-stage.rolling .odd-cup{transform:translate(6%,-38%) rotate(19deg) scale(.87)}
+.odd-stage.rest .odd-dice,.odd-stage.revealed .odd-dice,.odd-stage.rolling .odd-dice{transform:translateX(-76%)}
+.odd-stage.rolling .odd-die{animation:odd-tumble .22s infinite alternate ease-in-out}
+.odd-stage.rolling .odd-die+.odd-die{animation-delay:.09s}
+.odd-stage.covered .odd-dice,.odd-stage.shaking .odd-dice{visibility:hidden;opacity:0}
+.odd-stage.shaking .odd-cup{animation:odd-shake .22s ease-in-out infinite alternate}
+@keyframes odd-tumble{from{transform:translateY(-12px) rotate(-26deg)}to{transform:translateY(1px) rotate(22deg)}}
+@keyframes odd-shake{from{transform:translate(-56%,-9%) rotate(-13deg)}to{transform:translate(-44%,-2%) rotate(13deg)}}
+.odd-sum{text-align:center;font-size:clamp(16px,5cqw,24px);font-weight:800;min-height:1.4em;color:var(--gold2);letter-spacing:.04em}
+.odd-table .bigmsg{min-height:2.4em;font-size:clamp(14px,4.1cqw,19px);margin:5px 0 0;overflow-wrap:anywhere;line-height:1.4}
+.odd-stake{text-align:center;margin:0 0 9px;font-size:14px;color:var(--gold2)}
+.odd-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.odd-buttons .btn{margin:0;min-height:52px;background:var(--panel2);font-weight:800}
+.odd-controls .note{margin-bottom:0}
+@media(prefers-reduced-motion:reduce){.odd-cup,.odd-dice{transition:none}.odd-stage.rolling .odd-die,.odd-stage.shaking .odd-cup{animation:none}}
+
+/* 경마 — 직접 그린 CSS 말 실루엣과 반응형 9레인 트랙 */
+.race-pre,.race-panel{min-width:0}
+.race-pre .title{margin:0 0 4px}
+.race-rule{margin:0 0 10px}
+.race-profiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.race-profile{position:relative;min-width:0;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;min-height:92px;padding:7px 3px;background:var(--panel);border:1px solid var(--gold3);border-radius:10px;overflow:hidden;color:var(--cream)}
+.race-profile.selected{background:var(--panel2);border:2px solid var(--gold);padding:6px 2px;box-shadow:0 0 12px rgba(var(--user-accent-rgb,255,63,184),.35)}
+.race-profile b{font-size:clamp(11px,3.05cqw,15px);line-height:1.22;min-height:2.45em;display:flex;align-items:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere}
+.race-number{position:absolute;left:5px;top:4px;font-size:11px;font-weight:800;color:var(--gold2);border:1px solid var(--gold3);border-radius:5px;padding:1px 4px;background:var(--bg)}
+.race-horse{position:relative;display:block;flex:none;width:62px;height:44px;isolation:isolate;filter:drop-shadow(0 2px 1px #0005);transform-origin:left center}
+.race-horse i{position:absolute;display:block}
+.rh-body{left:13px;top:17px;width:35px;height:18px;background:var(--coat);border-radius:44% 43% 42% 49%;box-shadow:inset 0 -4px 0 #0002;z-index:2}
+.rh-neck{left:38px;top:9px;width:14px;height:22px;background:var(--coat);border-radius:7px 6px 2px 2px;transform:rotate(25deg);z-index:3}
+.rh-mane{left:35px;top:8px;width:8px;height:19px;background:var(--mane);transform:rotate(25deg);border-radius:60% 0 50% 70%;z-index:4}
+.rh-head{left:44px;top:6px;width:16px;height:13px;background:var(--coat);border-radius:5px 8px 6px 4px;transform:rotate(12deg);z-index:5}
+.rh-ear{left:46px;top:1px;width:4px;height:10px;transform:rotate(-18deg);border-radius:80% 30% 10% 0;background:var(--coat);z-index:6}
+.rh-muzzle{left:55px;top:13px;width:7px;height:6px;border-radius:3px 4px 4px 3px;background:var(--mane);z-index:6}
+.rh-eye{left:53px;top:9px;width:2px;height:2px;background:#fff8dd;border-radius:50%;z-index:7;box-shadow:0 0 0 1px #17121a}
+.rh-tail{left:5px;top:16px;width:11px;height:19px;background:var(--mane);border-radius:80% 15% 60% 70%;transform:rotate(27deg);transform-origin:right top;z-index:1}
+.rh-saddle{left:25px;top:16px;width:15px;height:9px;border-radius:2px 2px 4px 4px;background:var(--tack);box-shadow:0 1px 0 #0004;z-index:5}
+.rh-hind,.rh-front{width:5px;height:17px;top:27px;border-radius:2px 2px 1px 2px;background:linear-gradient(var(--coat) 75%,var(--mane) 75%);transform-origin:50% 0}
+.rh-hind{left:17px;transform:rotate(15deg)}.rh-front{left:40px;transform:rotate(-12deg)}
+.rh-hind.far,.rh-front.far{filter:brightness(.60);z-index:0;top:25px}
+.rh-hind.far{left:21px;transform:rotate(-14deg)}.rh-front.far{left:43px;transform:rotate(18deg)}
+.rh-hind.near,.rh-front.near{z-index:4}
+.race-selection{color:var(--gold2);font-weight:700;font-size:clamp(12px,3.6cqw,16px);text-align:center;margin:0 0 10px;overflow-wrap:anywhere}
+.race-panel .race-status{text-align:center;font-size:clamp(17px,4.6cqw,23px);font-weight:800;color:var(--gold2);margin-bottom:5px;line-height:1.3}
+.race-picked{text-align:center;margin:0 0 10px;color:var(--mute);font-size:clamp(12px,3.4cqw,15px)}
+.race-track{display:flex;flex-direction:column;gap:3px;border:1px solid var(--gold3);border-radius:8px;overflow:hidden;padding:5px;background:var(--bg)}
+.race-lane{display:grid;grid-template-columns:25px minmax(0,1fr);gap:4px;align-items:center;height:32px;background:var(--panel);border:1px solid transparent;border-radius:4px;min-width:0;overflow:hidden}
+.race-lane:nth-child(even){background:var(--panel2)}
+.race-lane.chosen{border-color:var(--gold3);box-shadow:inset 0 0 0 1px var(--gold3)}
+.race-lane.winner{border-color:var(--gold);background:var(--panel2);box-shadow:inset 0 0 8px var(--gold3)}
+.race-lane-number{display:grid;place-items:center;height:100%;font-size:12px;font-weight:800;color:var(--gold2);border-right:1px solid var(--gold3)}
+.race-course{position:relative;height:100%;min-width:0;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0,transparent 23%,rgba(255,255,255,.035) 23%,rgba(255,255,255,.035) 25%)}
+.race-finish{position:absolute;right:0;top:0;width:8px;height:100%;opacity:.65;background:conic-gradient(#d9d3d8 25%,#1a141d 0 50%,#d9d3d8 0 75%,#1a141d 0) 0 0/8px 8px}
+.race-runner{display:block;position:absolute;width:36px;height:27px;left:0;top:2px;z-index:1}
+.race-runner .race-horse{transform:scale(.57);transform-origin:left top}
+.race-runner.gallop{animation:race-bob .19s ease-in-out infinite alternate}
+.race-runner.gallop .rh-front.near,.race-runner.gallop .rh-hind.far{animation:race-leg .23s ease-in-out infinite alternate}
+.race-runner.gallop .rh-hind.near,.race-runner.gallop .rh-front.far{animation:race-leg .23s ease-in-out infinite alternate-reverse}
+.race-runner.gallop .rh-tail{animation:race-tail .26s ease-in-out infinite alternate}
+@keyframes race-bob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes race-leg{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+@keyframes race-tail{from{transform:rotate(12deg)}to{transform:rotate(39deg)}}
+.race-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.race-place{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:7px 3px;border:1px solid var(--gold3);border-radius:8px;min-width:0;background:var(--bg)}
+.race-place b{color:var(--gold);font-size:14px}
+.race-place span{font-size:clamp(11px,3cqw,14px);min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.race-result .bigmsg{font-size:clamp(14px,3.8cqw,18px);margin:8px 0}
+.race-panel>.btn{margin-top:9px}
+@media(max-width:360px){.race-profile{min-height:82px}.race-lane{height:29px}.race-profiles{gap:5px}}
+@media(prefers-reduced-motion:reduce){.race-runner.gallop,.race-runner.gallop i{animation:none!important}}
+.race-coat{font-size:10px;line-height:1.2;color:var(--mute)}
+.race-bet-rows{display:flex;flex-direction:column;gap:8px}
+.race-bet-line,.race-return-line{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--gold3);min-width:0}
+.race-bet-name{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+.race-bet-name b,.race-return-line b{font-size:clamp(12px,3.4cqw,16px);overflow-wrap:anywhere}
+.race-bet-name .note,.race-return-line .note{margin:0;font-size:11px}
+.race-bet-amount{display:flex;align-items:center;gap:4px;flex:none}
+.race-bet-amount button,.race-bet-amount input{border:1px solid var(--gold3);border-radius:7px;background:var(--bg);color:var(--cream);text-align:center;height:36px;padding:0}
+.race-bet-amount button{width:32px;font-size:20px}
+.race-bet-amount input{width:56px;appearance:textfield;-moz-appearance:textfield}
+.race-bet-amount input::-webkit-inner-spin-button,.race-bet-amount input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.race-bet-total{text-align:center;margin:10px 0;font-weight:800;color:var(--gold2);font-size:clamp(13px,3.8cqw,17px)}
+.race-picked{white-space:pre-line}
+.race-return-line>div{min-width:0}
+.race-return-line>b{flex:none;white-space:nowrap}
+
+/* 돌발 상황: 실시간 중계와 말별 움직임 */
+.race-news{display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:62px;margin:0 0 8px;background:var(--bg);border:1px solid var(--gold3);border-radius:8px;padding:6px 9px;overflow-wrap:anywhere}
+.race-news-line{font-size:clamp(11px,3.25cqw,15px);line-height:1.3;color:var(--mute);opacity:.8}
+.race-news-line.latest{color:var(--gold2);opacity:1;font-weight:750}
+.race-event-badge{position:absolute;z-index:3;right:10px;top:50%;transform:translateY(-50%);max-width:62%;padding:2px 5px;border-radius:5px;background:var(--bg);border:1px solid var(--gold3);font-size:clamp(10px,2.8cqw,12px);line-height:1.2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.race-event-badge.at-left{right:auto;left:3px}
+.race-event-badge.fast{color:var(--ok);border-color:var(--ok)}
+.race-event-badge.slow{color:var(--gold2)}
+.race-lane.event-fast{box-shadow:inset 0 0 9px rgba(79,224,138,.24)}
+.race-lane.event-slow{background:var(--panel2)}
+.race-runner.retreat .race-horse{transform:translateX(36px) scale(-.57,.57)}
+.race-runner.sprint.gallop{animation-duration:.12s}
+.race-runner.sprint.gallop .rh-front.near,.race-runner.sprint.gallop .rh-hind.far,.race-runner.sprint.gallop .rh-hind.near,.race-runner.sprint.gallop .rh-front.far{animation-duration:.13s}
+.race-runner.graze .rh-neck{transform:translate(1px,5px) rotate(53deg)}
+.race-runner.graze .rh-head,.race-runner.graze .rh-ear,.race-runner.graze .rh-muzzle,.race-runner.graze .rh-eye{translate:3px 10px}
+.race-runner.rest .race-horse,.race-runner.stuck .race-horse{opacity:.86}
+@media(prefers-reduced-motion:reduce){.race-runner.gallop,.race-runner.gallop i{animation:none!important}}
+
+
+/* 오리지널 저주탄 룰렛: 테이블 중심의 카드 대결 */
+.curse-rules,.curse-history,.curse-catalog{padding:10px 12px;margin:8px 0}
+.curse-rules summary,.curse-history summary,.curse-catalog summary{font-size:clamp(13px,3.7cqw,16px);font-weight:750;cursor:pointer;color:var(--gold2)}
+.curse-rule-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.curse-rule-item{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;padding:8px;border:1px solid var(--gold3);border-radius:9px;background:var(--bg);min-width:0;overflow-wrap:anywhere}
+.curse-rule-item .curse-card-art{grid-row:span 2;width:44px;height:44px;aspect-ratio:1}
+.curse-rule-item b{font-size:clamp(12px,3.7cqw,15px)}.curse-rule-item .note{font-size:11px;line-height:1.3;margin:0}
+.curse-arena{position:relative;border:2px solid var(--gold3);border-radius:20px;padding:10px;background:radial-gradient(ellipse at 50% 48%,var(--felt),var(--felt2) 68%,var(--panel));box-shadow:inset 0 0 0 4px var(--bg),inset 0 0 24px #0009,0 5px 20px #0008;overflow:hidden}
+.curse-heading{text-align:center;font-size:clamp(16px,4.8cqw,23px);color:var(--gold2);font-weight:800;margin:0 0 4px;overflow-wrap:anywhere}
+.curse-table-meta{display:flex;justify-content:center;gap:5px 12px;flex-wrap:wrap;font-size:11px;color:var(--mute);margin-bottom:9px}
+.curse-roster{display:flex;gap:7px;justify-content:center}
+.curse-person{flex:1;min-width:0;max-width:220px;padding:6px 7px;border:1px solid var(--gold3);border-radius:9px;text-align:center;background:var(--bg);overflow:hidden}
+.curse-person.turn{box-shadow:inset 0 0 10px var(--gold3),0 0 7px var(--gold3);border-color:var(--gold)}
+.curse-person.out{opacity:.45}
+.curse-person b{display:block;font-size:clamp(12px,3.4cqw,15px);overflow-wrap:anywhere}
+.curse-hp{display:flex;align-items:center;justify-content:center;gap:3px;font-size:clamp(17px,5cqw,25px);line-height:1.35;color:var(--mute);white-space:nowrap}
+.curse-hp span{opacity:.22}
+.curse-hp span.full{opacity:1;color:#ff5d7a;text-shadow:0 0 6px #ff547455}
+.curse-hp small{font-size:11px;margin-left:3px;color:var(--cream)}
+.curse-person-state{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 6px;font-size:10px;color:var(--gold2)}
+.curse-person.me{margin:3px auto 0;max-width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 8px;text-align:left}
+.curse-person.me .curse-person-state{grid-column:1/-1;justify-content:flex-start}
+.curse-core{display:grid;justify-items:center;gap:4px;padding:5px 0 8px}
+.curse-table-stage{position:relative;display:grid;place-items:center;isolation:isolate;width:min(100%,320px);height:clamp(126px,38cqw,177px);border-radius:50%;background:radial-gradient(ellipse,#0005,transparent 70%)}
+.curse-table-stage:before,.curse-table-stage:after{position:absolute;content:"";inset:12% 6%;border:1px solid var(--gold3);border-radius:50%;opacity:.55;z-index:-1}
+.curse-table-stage:after{inset:20% 12%;border-style:dashed;opacity:.4}
+.curse-gun{width:100%;aspect-ratio:2;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2024%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%2223%22%20y%3D%224%22%20width%3D%2224%22%20height%3D%227%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2224%22%20y%3D%225%22%20width%3D%2222%22%20height%3D%223%22%20fill%3D%22%23aab3c2%22%2F%3E%3Crect%20x%3D%2224%22%20y%3D%228%22%20width%3D%2222%22%20height%3D%222%22%20fill%3D%22%235d6678%22%2F%3E%3Crect%20x%3D%2243%22%20y%3D%222%22%20width%3D%223%22%20height%3D%222%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2223%22%20y%3D%2211%22%20width%3D%2216%22%20height%3D%222%22%20fill%3D%22%233b4150%22%2F%3E%3Crect%20x%3D%2210%22%20y%3D%223%22%20width%3D%2215%22%20height%3D%2212%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%224%22%20width%3D%2213%22%20height%3D%2210%22%20fill%3D%22%237c869a%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%226%22%20width%3D%2213%22%20height%3D%222%22%20fill%3D%22%23c3cbd8%22%2F%3E%3Crect%20x%3D%2211%22%20y%3D%2210%22%20width%3D%2213%22%20height%3D%222%22%20fill%3D%22%234a5264%22%2F%3E%3Crect%20x%3D%226%22%20y%3D%225%22%20width%3D%225%22%20height%3D%228%22%20fill%3D%22%235d6678%22%2F%3E%3Crect%20x%3D%225%22%20y%3D%222%22%20width%3D%224%22%20height%3D%224%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2211%22%20width%3D%2210%22%20height%3D%226%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2215%22%20width%3D%229%22%20height%3D%225%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%221%22%20y%3D%2219%22%20width%3D%229%22%20height%3D%224%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%224%22%20y%3D%2212%22%20width%3D%228%22%20height%3D%224%22%20fill%3D%22%238a5230%22%2F%3E%3Crect%20x%3D%223%22%20y%3D%2216%22%20width%3D%227%22%20height%3D%224%22%20fill%3D%22%238a5230%22%2F%3E%3Crect%20x%3D%222%22%20y%3D%2220%22%20width%3D%227%22%20height%3D%222%22%20fill%3D%22%236b3d22%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2215%22%20width%3D%229%22%20height%3D%221%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2221%22%20y%3D%2215%22%20width%3D%221%22%20height%3D%224%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%2219%22%20width%3D%229%22%20height%3D%221%22%20fill%3D%22%2315171d%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2215%22%20width%3D%222%22%20height%3D%223%22%20fill%3D%22%23c3cbd8%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;image-rendering:pixelated;filter:drop-shadow(0 8px 5px #000b) drop-shadow(0 0 1px #d4d4ee)}
+.curse-gun.recoil{animation:curse-recoil .42s ease-out;filter:drop-shadow(0 6px 5px #000b) drop-shadow(0 0 9px #ff476c)}
+.curse-core.blocked .curse-gun{filter:drop-shadow(0 0 10px #66b9e8)}
+.curse-outcome{font-size:clamp(12px,3.8cqw,16px);font-weight:750;color:var(--gold2);text-align:center}
+.curse-core.hit .curse-outcome{color:#ff8b9e}.curse-core.blocked .curse-outcome{color:#a3e5ff}
+.curse-count{display:flex;justify-content:center;gap:4px 10px;flex-wrap:wrap;font-size:clamp(11px,3.2cqw,14px);font-weight:700}
+.curse-red{color:#ff8b9c}.curse-blank{color:#d3d6e6}
+.curse-private{display:flex;flex-direction:column;gap:3px;margin:6px 0 0;padding:6px;background:var(--panel2);border:1px solid var(--gold3);border-radius:8px;text-align:center;font-size:12px}
+.curse-inventory{margin:9px 0 0;padding:2px 0 0}
+.curse-inventory>b,.curse-actions>b{display:block;color:var(--gold2);font-size:14px}
+.curse-inventory>.note{display:block;font-size:11px;margin:2px 0 7px}
+.curse-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.curse-item,.curse-card-empty{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;min-width:0;min-height:112px;padding:5px;border:1px solid var(--gold3);border-radius:8px;background:linear-gradient(160deg,var(--panel2),var(--bg));color:var(--cream);text-align:center;box-shadow:0 3px 5px #0009;overflow:hidden}
+.curse-item:enabled:hover,.curse-item:focus-visible{border-color:var(--gold2);transform:translateY(-2px);box-shadow:0 0 12px var(--gold3)}
+.curse-item:disabled{opacity:.68;box-shadow:none}
+.curse-card-art{display:grid;place-items:center;width:100%;height:clamp(36px,11cqw,56px);border:1px solid currentColor;border-radius:5px;position:relative;overflow:hidden;background:radial-gradient(ellipse,#ffffff18,transparent 70%),#150f18;color:#ff8fa8}
+.curse-card-art:before{content:"";position:absolute;inset:6px;border:1px solid currentColor;border-radius:50%;opacity:.45}
+.curse-card-art.peek{color:#b59dff;background-color:#20172e}.curse-card-art.ward{color:#8ad8fa;background-color:#132739}.curse-card-art.rotate{color:#f6d591;background-color:#312516}.curse-card-art.heal{color:#ff91ab;background-color:#351721}
+.curse-card-sigil{display:grid;place-items:center;font-style:normal;font-size:clamp(22px,7cqw,32px);line-height:1;z-index:1;text-shadow:0 0 10px currentColor}
+.curse-item b{font-size:clamp(11px,3.5cqw,15px);overflow-wrap:anywhere}
+.curse-card-desc{font-size:clamp(10px,2.8cqw,12px);line-height:1.3;overflow-wrap:anywhere}
+.curse-card-empty{justify-content:center;border-style:dashed;opacity:.45;font-size:11px;background:#0002;box-shadow:none}
+.curse-actions{margin:7px 0;padding:8px}
+.curse-actions .btn{margin-top:6px;padding:9px 7px;font-size:clamp(12px,3.9cqw,16px);overflow-wrap:anywhere}
+.curse-actions .btn.ghost{width:100%;font-size:12px}
+.curse-history .note{margin:6px 0}
+.curse-last{overflow-wrap:anywhere;text-align:center}
+.curse-nav{margin:7px 0}
+@keyframes curse-recoil{0%,100%{transform:translateX(0)}35%{transform:translateX(-10px)}}
+@media(max-width:350px){.curse-rule-item{grid-template-columns:34px minmax(0,1fr);padding:5px;column-gap:5px}.curse-rule-item .curse-card-art{width:34px;height:34px}.curse-item,.curse-card-empty{min-height:107px;padding:4px}.curse-table{padding:8px}}
+@media(prefers-reduced-motion:reduce){.curse-gun{animation:none!important}}
+
+/* 현재 차례를 가리키는 회전 권총, 피해를 입은 자리만 표시 */
+.curse-gun-pivot{width:clamp(102px,39cqw,158px);display:grid;place-items:center;transform:rotate(var(--curse-to,0deg));transform-origin:center center}
+.curse-gun-pivot.turning{animation:curse-turn .42s cubic-bezier(.22,.75,.25,1) both}
+@keyframes curse-turn{from{transform:rotate(var(--curse-from))}to{transform:rotate(var(--curse-to))}}
+.curse-turn-arrow{position:absolute;bottom:0;left:50%;transform:translateX(-50%);color:var(--gold2);font-size:11px;font-weight:800;max-width:95%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--bg);border:1px solid var(--gold3);border-radius:20px;padding:3px 9px}
+.curse-person{position:relative;isolation:isolate}
+.curse-hit-effect{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:3;background:radial-gradient(ellipse at 50% 48%,#ff254d70,transparent 75%);animation:curse-hit-fade 1.2s ease-out forwards}
+.curse-hit-drop{position:absolute;width:13px;height:17px;border-radius:50% 45% 55% 42%;background:#cf193a;box-shadow:0 0 1px #ff5268;opacity:.8;transform:rotate(-25deg)}
+.curse-hit-drop:nth-child(1){left:14%;top:16%;width:15px;height:21px}.curse-hit-drop:nth-child(2){left:23%;top:34%;width:8px;height:10px}.curse-hit-drop:nth-child(3){right:15%;top:26%;width:9px;height:14px}.curse-hit-drop:nth-child(4){right:23%;bottom:12%;width:16px;height:11px}.curse-hit-drop:nth-child(5){left:11%;bottom:13%;width:5px;height:8px}.curse-hit-drop:nth-child(6){right:7%;top:4%;width:6px;height:6px}
+.curse-hit-number{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:clamp(16px,5cqw,25px);font-weight:900;text-shadow:0 2px 3px #34000b,0 0 8px #f01c42}
+.curse-screen-hit{position:absolute;pointer-events:none;inset:0;z-index:5;border-radius:inherit;box-shadow:inset 0 0 55px 16px #a9002a9c;animation:curse-hit-fade .9s ease-out forwards}
+@keyframes curse-hit-fade{0%{opacity:1}45%{opacity:.8}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.curse-gun-pivot.turning{animation:none}.curse-hit-effect,.curse-screen-hit{animation-duration:1s}}
+
+.curse-actions .curse-self-pass{background:var(--panel2);border-color:var(--gold2);color:var(--cream);box-shadow:inset 0 0 8px rgba(var(--user-accent-rgb,255,63,184),.12)}
+.curse-self-hint{font-size:11px;margin:4px 0 6px;text-align:center}

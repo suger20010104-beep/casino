@@ -69,7 +69,7 @@
   }
 
   const signed=n=>(n>0?'+':'')+won(n);
-  const gameNames={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브'};
+  const gameNames={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브',odd:'홀짝',horse:'경마',curse:'저주탄 룰렛'};
   const modeNames={dealer:'딜러전',solo:'혼자 하기',pvp:'유저 대결',duel:'야차'};
   const resultNames={win:'승리',lose:'패배',tie:'무승부',push:'무승부',blackjack:'블랙잭',bust:'버스트',die:'기권',forfeit:'중단',cancel:'취소'};
   const logDate=ms=>new Date(ms).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});

@@ -1,6 +1,6 @@
 // 시작: 로그인 · 로비 · 탭
 (() => {
-  const ORDER = ['slots', 'blackjack', 'seotda', 'roulette', 'russian', 'yahtzee', 'rummy'];
+  const ORDER = ['slots', 'blackjack', 'seotda', 'roulette', 'russian', 'yahtzee', 'oddeven', 'horse', 'curse'];
   let poll = 0;
 
   C.showTab = name => {
@@ -26,6 +26,11 @@
       grid.append(c);
     });
     v.append(grid);
+    // 기존 루미큐브 방이 있을 때만 이어서 진행·정산할 수 있게 둔다.
+    const legacy=el('div');v.append(legacy);
+    C.api({do:'gm_mine'}).then(r=>{
+      if(legacy.isConnected&&r.rooms.some(x=>x.game==='tile'))legacy.append(el('button','btn ghost small','기존 루미큐브 방 확인',()=>C.openGame('rummy')));
+    }).catch(()=>{});
   }
   C.openGame = id => { C.games[id].open(); window.scrollTo(0, 0); };
 

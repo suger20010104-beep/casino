@@ -1,6 +1,6 @@
 // 모든 공개 유저 대결 방: 모집, 방장 시작 알림, 정산
 (() => {
-  const MAX = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3 }, NAME = { yz: '야추', tile: '루미큐브', bj: '블랙잭', sd: '섯다', rr: '러시안 룰렛' };
+  const MAX = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3 }, NAME = { yz: '야추', tile: '루미큐브', bj: '블랙잭', sd: '섯다', rr: '러시안 룰렛', curse: '저주탄 룰렛' };
   const ENTERED = new Set(); // 이미 들어갔던 방: 자동 입장은 방마다 한 번만
   C.deviceId = (() => { try { let d = localStorage.getItem('casino-dev'); if (!d) { d = newId(); localStorage.setItem('casino-dev', d); } return d; } catch { return newId(); } })();
 
@@ -14,6 +14,7 @@
     body.innerHTML = '';
     if (notice) body.append(el('div', 'bigmsg', notice));
     body.append(el('h2', 'title', '내 방'), mineBox, el('h2', 'title', '열린 방'), openBox, el('h2', 'title', '방 만들기'), form);
+    if(game==='tile'){form.hidden=true;openBox.hidden=true;for(const h of body.querySelectorAll('h2'))if(h.textContent!=='내 방')h.hidden=true;}
     form.append(el('p', 'note', `배팅금을 정해 방을 열면, 같은 배팅으로 ${MAX[game] === 2 ? '1명' : `1~${MAX[game]-1}명`}이 더 들어올 수 있어요.\n시작하면 전원의 배팅이 상금이 되고, 이긴 사람이 모두 가져가요.`));
     const lockNote=el('p','note','대출 연체 중에는 새 유저 대결을 이용할 수 없어요.');lockNote.hidden=!C.state.loanStatus?.overdue;form.append(lockNote);
     const betControl=C.betInput(form, {

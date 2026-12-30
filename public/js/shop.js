@@ -124,7 +124,7 @@
         const r=await request({do:'item_members'});if(!alive||!panel.isConnected)return;if(!r||!r.members.length){panel.append(el('div','empty','신청할 회원이 없어요.'));}else{
           const members=el('select','shop-select'),games=el('select','shop-select'); members.setAttribute('aria-label','상대 회원');games.setAttribute('aria-label','게임 선택');
           for(const name of r.members){const o=el('option',null,C.displayName(name));o.value=name;members.append(o);}
-          for(const [k,[name]] of Object.entries(GAME)){const o=el('option',null,name);o.value=k;games.append(o);}
+          for(const [k,[name]] of Object.entries(GAME)){if(k==='tile')continue;const o=el('option',null,name);o.value=k;games.append(o);}
           panel.append(el('label',null,'상대 회원 선택'),members,el('label',null,'게임 선택'),games,el('button','btn red','야차 신청하기',()=>{if(confirm(`${C.displayName(members.value)}님에게 야차를 신청할까요? 내 배팅 200칩이 즉시 차감됩니다.`))execute(item,{to:members.value,game:games.value});}));
         }
       }

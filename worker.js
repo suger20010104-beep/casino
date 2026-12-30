@@ -41,7 +41,7 @@ const ITEMS = {
   duel: {name:'1대1 야차권',price:500}, unlimited:{name:'게임 횟수 무제한권',price:500,hours:24}, boost:{name:'2배 이벤트권',price:300,hours:24}, rankcolor:{name:'이름 색상 변경권',price:200}
 };
 const ITEM_KEYS = Object.keys(ITEMS);
-const GAME_LABELS={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브'};
+const GAME_LABELS={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브',odd:'홀짝',horse:'경마',curse:'저주탄 룰렛'};
 const awardChoiceSQL = `CASE (random() & 9223372036854775807) % ${ITEM_KEYS.length} ${ITEM_KEYS.map((k,i)=>`WHEN ${i} THEN '${k}'`).join(' ')} END`;
 // 게임 내 가상 칩 대출, 실제 금융/신체 담보 거래와 무관.
 const LOAN_STEP=15*3600e3, LOAN_TERM=30*3600e3, LOAN_MIN=100, LOAN_UNIT=1000;
@@ -105,6 +105,30 @@ async function ensureSchema() {
     db.prepare('CREATE INDEX IF NOT EXISTS game_history_week ON game_history(counted,at,uid,game)'),
     db.prepare(`CREATE TRIGGER IF NOT EXISTS history_solo_pay AFTER INSERT ON game_history WHEN NEW.mode IN ('dealer','solo') AND NEW.payout IS NOT NULL BEGIN
       UPDATE wallet SET chips=chips+NEW.payout WHERE uid=NEW.uid;
+    END`),
+    db.prepare("CREATE TABLE IF NOT EXISTS odd_rounds (id TEXT PRIMARY KEY, uid TEXT NOT NULL, request TEXT NOT NULL, bet INTEGER NOT NULL, d1 INTEGER NOT NULL, d2 INTEGER NOT NULL, boost INTEGER NOT NULL, created INTEGER NOT NULL, choice TEXT, payout INTEGER, finished INTEGER, UNIQUE(uid,request))"),
+    db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS odd_active ON odd_rounds(uid) WHERE choice IS NULL"),
+    db.prepare("CREATE INDEX IF NOT EXISTS odd_owner ON odd_rounds(uid,created DESC)"),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS odd_start_debit AFTER INSERT ON odd_rounds BEGIN
+      UPDATE wallet SET chips=chips-NEW.bet WHERE uid=NEW.uid;
+    END`),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS odd_finish_history AFTER UPDATE OF choice ON odd_rounds WHEN OLD.choice IS NULL AND NEW.choice IS NOT NULL BEGIN
+      INSERT INTO game_history(id,uid,game,mode,bet,payout,result,at,counted)
+      VALUES('odd:'||NEW.id,NEW.uid,'odd','dealer',NEW.bet,NEW.payout,CASE WHEN NEW.choice=CASE WHEN (NEW.d1+NEW.d2)%2=0 THEN 'even' ELSE 'odd' END THEN 'win' ELSE 'lose' END,NEW.finished,1);
+    END`),
+    db.prepare("CREATE TABLE IF NOT EXISTS horse_rounds (id TEXT PRIMARY KEY, uid TEXT NOT NULL, request TEXT NOT NULL, bet INTEGER NOT NULL, horse INTEGER NOT NULL, finish_order TEXT NOT NULL, boost INTEGER NOT NULL, payout INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE(uid,request))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS horse_owner ON horse_rounds(uid,at DESC)"),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS horse_round_settle AFTER INSERT ON horse_rounds BEGIN
+      UPDATE wallet SET chips=chips-NEW.bet WHERE uid=NEW.uid;
+      INSERT INTO game_history(id,uid,game,mode,bet,payout,result,at,counted)
+      VALUES('horse:'||NEW.id,NEW.uid,'horse','dealer',NEW.bet,NEW.payout,CASE WHEN NEW.horse=json_extract(NEW.finish_order,'$[0]') THEN 'win' ELSE 'lose' END,NEW.at,1);
+    END`),
+    db.prepare("CREATE TABLE IF NOT EXISTS horse_multi_rounds (id TEXT PRIMARY KEY, uid TEXT NOT NULL, request TEXT NOT NULL, bet INTEGER NOT NULL, bets TEXT NOT NULL, finish_order TEXT NOT NULL, boost INTEGER NOT NULL, payout INTEGER NOT NULL, at INTEGER NOT NULL, UNIQUE(uid,request))"),
+    db.prepare("CREATE INDEX IF NOT EXISTS horse_multi_owner ON horse_multi_rounds(uid,at DESC)"),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS horse_multi_settle AFTER INSERT ON horse_multi_rounds BEGIN
+      UPDATE wallet SET chips=chips-NEW.bet WHERE uid=NEW.uid;
+      INSERT INTO game_history(id,uid,game,mode,bet,payout,result,at,counted)
+      VALUES('horse2:'||NEW.id,NEW.uid,'horse','dealer',NEW.bet,NEW.payout,CASE WHEN NEW.payout>NEW.bet THEN 'win' WHEN NEW.payout=NEW.bet THEN 'tie' ELSE 'lose' END,NEW.at,1);
     END`),
     db.prepare(`CREATE TABLE IF NOT EXISTS game_item_settlements (k TEXT PRIMARY KEY, uid TEXT NOT NULL, payout INTEGER NOT NULL)`),
     db.prepare(`CREATE TRIGGER IF NOT EXISTS game_item_settle AFTER INSERT ON game_item_settlements BEGIN UPDATE wallet SET chips=chips+NEW.payout WHERE uid=NEW.uid; END`),
@@ -357,7 +381,7 @@ async function itemAction(q,me,mine,store,read) {
   if(!item||item.used!==null)return fail('사용 가능한 아이템이 없어요.');
   const kind=item.kind;
   if(q.do==='item_duel'){
-    if(kind!=='duel'||!Object.hasOwn(SIZE,q.game))return fail('야차 요청이 올바르지 않아요.');
+    if(kind!=='duel'||['tile','curse'].includes(q.game)||!Object.hasOwn(SIZE,q.game))return fail('야차 요청이 올바르지 않아요.');
     const target=clean(q.to), other=key(target);
     if(await loanOverdue(mine,now)||await loanOverdue(other,now))return fail(LOAN_BLOCK);
     if(!target||target===me||!await read('user/'+other))return fail('상대 회원을 확인해 주세요.');
@@ -614,7 +638,7 @@ async function handle(req) {
     return reply({ ...timing, frozen: false, ownHidden, board: rows.results ?? [], me: { name: me, chips: ownHidden?null:w?.chips ?? 0, rank: ownHidden?null:await livePlace(w) }, total: (await ENV.DB.prepare('SELECT COUNT(*) AS c FROM wallet').first())?.c ?? 0 });
   }
 
-  if (/^(slot|bj|rl|rd|yzs|sd)_/.test(act)) return playGame(act, q, me, mine);
+  if (/^(slot|bj|rl|rd|yzs|sd|odd|horse)_/.test(act)) return playGame(act, q, me, mine);
   if (act.startsWith('rr_')) return roulette(q, me, store, read);
   if (act.startsWith('gm_')) return rooms(q, me, store, read);
   return fail('알 수 없는 요청이에요.');
@@ -737,7 +761,7 @@ async function master(q, store, read) {
         ENV.DB.prepare('DELETE FROM wallet WHERE uid = ?').bind(fk),
         ENV.DB.prepare('DELETE FROM gstate WHERE uid = ?').bind(fk),
         ENV.DB.prepare('DELETE FROM plays WHERE uid = ?').bind(fk),
-        ...['item_inventory','item_effects','item_preferences','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history'].map(t=>ENV.DB.prepare('DELETE FROM '+t+' WHERE uid=?').bind(fk)),
+        ...['item_inventory','item_effects','item_preferences','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds'].map(t=>ENV.DB.prepare('DELETE FROM '+t+' WHERE uid=?').bind(fk)),
       ]);
       await logAct({ user: MASTER, action: '회원 탈퇴', target: from });
       return reply({ ok: true });
@@ -757,7 +781,7 @@ async function master(q, store, read) {
       ENV.DB.prepare('UPDATE wallet SET uid = ?, name = ? WHERE uid = ?').bind(nk, name, fk),
       ENV.DB.prepare('UPDATE gstate SET uid = ? WHERE uid = ?').bind(nk, fk),
       ENV.DB.prepare('UPDATE plays SET uid = ? WHERE uid = ?').bind(nk, fk),
-      ...['item_inventory','item_effects','item_preferences','ranking_entries','ranking_awards','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history'].map(t=>ENV.DB.prepare('UPDATE '+t+' SET uid=? WHERE uid=?').bind(nk,fk)),
+      ...['item_inventory','item_effects','item_preferences','ranking_entries','ranking_awards','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds'].map(t=>ENV.DB.prepare('UPDATE '+t+' SET uid=? WHERE uid=?').bind(nk,fk)),
     ]);
     const ask = await read(`pwreq/${fk}`);
     if (ask) { await store.setJSON(`pwreq/${nk}`, ask); await store.delete(`pwreq/${fk}`); }
@@ -873,6 +897,82 @@ function validYz(s) {
 async function playGame(act, q, me, mine) {
   const big = (game, net) => net >= 1000 ? logAct({ user: me, action: `${game} 큰 승리`, detail: { net } }) : null;
   const bet = Number(q.bet);
+
+  // 경마: 9마리 순위는 균등 무작위. 한 판 최대 두 마리, 각각의 순위로 정산.
+  if(act==='horse_state'||act==='horse_race'){
+    const db=ENV.DB;
+    const view=g=>{
+      if(!g)return null;
+      const order=JSON.parse(g.finish_order),legacy=!g.bets;
+      // 이전 단일 배팅의 확정 지급액을 소급 변경하지 않는다.
+      const bets=legacy?[{horse:g.horse,bet:g.bet,rank:order.indexOf(g.horse)+1,mult:g.horse===order[0]?2:0,payout:g.payout,net:g.payout-g.bet}]:JSON.parse(g.bets);
+      return {id:g.id,bet:g.bet,bets,horse:bets[0].horse,order,winner:order[0],win:g.payout>g.bet,payout:g.payout,net:g.payout-g.bet,boosted:!!g.boost,legacy};
+    };
+    const response=async g=>reply({round:view(g),chips:await chipsOf(mine)});
+    if(act==='horse_state'){
+      const [current,old]=await Promise.all([
+        db.prepare("SELECT * FROM horse_multi_rounds WHERE uid=? ORDER BY at DESC,id DESC LIMIT 1").bind(mine).first(),
+        db.prepare("SELECT * FROM horse_rounds WHERE uid=? ORDER BY at DESC,id DESC LIMIT 1").bind(mine).first()
+      ]);
+      return response(current&&(!old||current.at>=old.at)?current:old);
+    }
+    const request=String(q.request??''),input=Array.isArray(q.bets)?q.bets:(!Object.hasOwn(q,'bets')?[{horse:q.horse,bet:q.bet}]:[]);
+    if(!/^[a-z0-9]{8,40}$/.test(request)||input.length<1||input.length>2||input.some(x=>!x||!Number.isInteger(x.horse)||x.horse<1||x.horse>9||!Number.isInteger(x.bet)||!okBet(x.bet))||new Set(input.map(x=>x.horse)).size!==input.length)return fail('서로 다른 말 1~2마리와 배팅 금액을 확인해 주세요.');
+    const total=input.reduce((n,x)=>n+x.bet,0);
+    if(!okBet(total))return fail(`두 말의 배팅 합계는 최대 ${MAX_BET}칩이에요.`);
+    const byRequest=()=>db.prepare("SELECT * FROM horse_multi_rounds WHERE uid=? AND request=?").bind(mine,request).first();
+    const old=await byRequest()??await db.prepare("SELECT * FROM horse_rounds WHERE uid=? AND request=?").bind(mine,request).first();if(old)return response(old);
+    const order=Array.from({length:9},(_,i)=>i+1);
+    for(let i=order.length-1;i>0;i--){const j=randomInt(i+1);[order[i],order[j]]=[order[j],order[i]];}
+    const boost=await hasEffect(mine,'boost'),bets=[];
+    for(const x of input){
+      const rank=order.indexOf(x.horse)+1,mult=rank===1?3:rank===2?2:rank===3?1:0;
+      const payout=await loanWinPayout(mine,x.bet,eventPayout(x.bet,x.bet*mult,boost));
+      bets.push({horse:x.horse,bet:x.bet,rank,mult,payout,net:payout-x.bet});
+    }
+    const payout=bets.reduce((n,x)=>n+x.payout,0);
+    await db.prepare("INSERT OR IGNORE INTO horse_multi_rounds(id,uid,request,bet,bets,finish_order,boost,payout,at) SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet WHERE uid=? AND chips>=?)").bind(randomBytes(16).toString('hex'),mine,request,total,JSON.stringify(bets),JSON.stringify(order),boost?1:0,payout,Date.now(),mine,total).run();
+    const g=await byRequest();if(!g)return fail('칩이 모자라요.');
+    return response(g);
+  }
+
+  // 홀짝: 배팅과 비공개 주사위를 원자적으로 보관하고, 고른 뒤에만 공개·정산.
+  if(act.startsWith('odd_')){
+    const db=ENV.DB;
+    const active=()=>db.prepare("SELECT * FROM odd_rounds WHERE uid=? AND choice IS NULL").bind(mine).first();
+    const byId=id=>db.prepare("SELECT * FROM odd_rounds WHERE uid=? AND id=?").bind(mine,id).first();
+    const byRequest=id=>db.prepare("SELECT * FROM odd_rounds WHERE uid=? AND request=?").bind(mine,id).first();
+    const view=g=>{
+      if(!g)return null;
+      const base={id:g.id,bet:g.bet,boosted:!!g.boost,final:g.choice!=null};
+      if(g.choice==null)return base;
+      const total=g.d1+g.d2,parity=total%2===0?'even':'odd';
+      return {...base,dice:[g.d1,g.d2],total,parity,choice:g.choice,win:g.choice===parity,payout:g.payout,net:g.payout-g.bet};
+    };
+    const response=async g=>reply({round:view(g),chips:await chipsOf(mine)});
+    if(act==='odd_state')return response(await active()??await db.prepare("SELECT * FROM odd_rounds WHERE uid=? AND choice IS NOT NULL ORDER BY finished DESC,created DESC,id DESC LIMIT 1").bind(mine).first());
+    if(act==='odd_start'){
+      const request=String(q.request??'');
+      if(!/^[a-z0-9]{8,40}$/.test(request)||!okBet(bet))return fail(`배팅은 1~${MAX_BET}칩이에요.`);
+      const existing=await byRequest(request)??await active();if(existing)return response(existing);
+      const id=randomBytes(16).toString('hex'),boost=await hasEffect(mine,'boost');
+      await db.prepare("INSERT OR IGNORE INTO odd_rounds(id,uid,request,bet,d1,d2,boost,created) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet WHERE uid=? AND chips>=?)")
+        .bind(id,mine,request,bet,randomInt(1,7),randomInt(1,7),boost?1:0,Date.now(),mine,bet).run();
+      const g=await byRequest(request)??await active();if(!g)return fail('칩이 모자라요.');
+      return response(g);
+    }
+    if(act==='odd_choose'){
+      const id=String(q.id??''),choice=q.choice;
+      if(!/^[0-9a-f]{32}$/.test(id)||!['odd','even'].includes(choice))return fail('홀 또는 짝을 선택해 주세요.');
+      const g=await byId(id);if(!g)return fail('진행 중인 판이 없어요.');
+      if(g.choice!=null)return response(g);
+      const hit=(g.d1+g.d2)%2===(choice==='odd'?1:0);
+      const payout=await loanWinPayout(mine,g.bet,eventPayout(g.bet,hit?g.bet*HOUSE_WIN_MULT:0,!!g.boost));
+      await db.prepare("UPDATE odd_rounds SET choice=?,payout=?,finished=? WHERE uid=? AND id=? AND choice IS NULL").bind(choice,payout,Date.now(),mine,id).run();
+      return response(await byId(id));
+    }
+    return fail('알 수 없는 요청이에요.');
+  }
 
   // ── 슬롯머신 ──
   if (act === 'slot_spin') {
@@ -1174,7 +1274,7 @@ async function roulette(q, me, store, read) {
 }
 // ───────── 게임 방: 한글 비(2인), 루미큐브(2~4인) ─────────
 //  gm/<id>/s/<번호> 에 상태를 차례로 쌓음. 같은 번호는 먼저 저장한 쪽만 인정(onlyIfNew)해서 동시에 눌러도 안전
-const SIZE = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3 }; // yz: 각자 따로 하고 점수를 겨룸
+const SIZE = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3 }; // yz: 각자 따로 하고 점수를 겨룸
 const YZ_IDLE_MS = 5 * 60e3; // 야추 대결: 5분 동안 아무 진전이 없으면 뒤처진 쪽이 짐
 const WAIT_MS = 3600e3, RAIN_MS = 24 * 3600e3, TURN_MS = 60e3, COUNT_MS = 5000, MISS_MAX = 3, FIRST_MELD = 30, ROOM_MAX = 5;
 
@@ -1326,6 +1426,86 @@ function rrRoomOut(s, who, reason) {
   if (wasTurn) s.turn = rrNextPlayer(s, who);
   s.rrRound++; s.rrStep = 0; s.rrHit = randomInt(6); s.at = Date.now();
 }
+// 괴담 카지노 오리지널 저주탄 룰렛: 봉인석을 발동하는 2~3인 턴제 마법 대결.
+const CURSE_ITEMS=['heal','peek','ward','rotate'];
+const CURSE_ITEM_NAMES={heal:'회복석',peek:'감시석',ward:'방벽석',rotate:'재봉인석'};
+const CURSE_HP=3, CURSE_ITEM_CAP=3, CURSE_REFILL_ROUNDS=4;
+function curseLog(s,msg,last=null){
+  s.log=msg;s.curse.history.push(msg);if(s.curse.history.length>8)s.curse.history.shift();
+  if(last)s.curse.last=last;
+}
+function curseShuffle(){
+  const deck=[1,1,1,0,0,0];
+  for(let i=deck.length-1;i>0;i--){const j=randomInt(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
+  return deck;
+}
+function curseItem(){return CURSE_ITEMS[randomInt(CURSE_ITEMS.length)];}
+function curseStart(s){
+  s.go=s.at=Date.now();
+  s.turn=s.players[randomInt(s.players.length)];
+  s.curse={
+    hp:Object.fromEntries(s.players.map(p=>[p,CURSE_HP])),
+    shield:Object.fromEntries(s.players.map(p=>[p,false])),
+    guardUsed:Object.fromEntries(s.players.map(p=>[p,false])),
+    items:Object.fromEntries(s.players.map(p=>[p,[curseItem(),curseItem()]])),
+    deck:curseShuffle(),round:1,turnNo:1,used:false,peek:null,history:[],last:null
+  };
+  curseLog(s,'저주탄 3개와 공포탄 3개를 섞었어요. 아이템은 각자 두 개를 받았어요.');
+}
+function curseReload(s){
+  const c=s.curse;c.deck=curseShuffle();c.round++;
+  if(c.round<=CURSE_REFILL_ROUNDS)for(const p of active(s)){if(c.items[p].length<CURSE_ITEM_CAP)c.items[p].push(curseItem());}
+  curseLog(s,c.round<=CURSE_REFILL_ROUNDS?'새 봉인석 6개! 생존자에게 아이템을 하나씩 보충해요.':'새 봉인석 6개! 이제 아이템 보충은 없어요.');
+}
+function curseAdvance(s,from){
+  const c=s.curse,remaining=active(s);
+  if(remaining.length===1){s.turn=null;finish(s,remaining);return;}
+  if(remaining.length===0){s.turn=null;s.status='cancel';return;}
+  s.turn=rrNextPlayer(s,from);s.at=Date.now();c.turnNo++;c.used=false;c.peek=null;
+  if(!c.deck.length)curseReload(s);
+}
+function curseOut(s,p,reason){
+  const c=s.curse,wasTurn=s.turn===p;c.hp[p]=0;c.shield[p]=false;
+  if(!s.out.includes(p))s.out.push(p);
+  curseLog(s,`${p} 님이 ${reason==='quit'?'포기':'탈락'}했어요.`,{type:reason,who:p});
+  if(active(s).length<=1||wasTurn)curseAdvance(s,p);
+}
+function curseAttack(s,me,target){
+  const c=s.curse,token=c.deck.pop();
+  let type='blank';
+  if(token===1){
+    if(c.shield[target]){c.shield[target]=false;type='blocked';}
+    else{c.hp[target]=Math.max(0,c.hp[target]-1);type='hit';if(c.hp[target]===0){s.out.push(target);c.shield[target]=false;}}
+  }
+  const ended=c.hp[target]===0, label=me===target?`${me} 님이 자신에게 발동`:`${me} → ${target}`;
+  curseLog(s,token===0?`${label}: 공포탄! 피해가 없어요.`:type==='blocked'?`${target} 님의 방벽이 저주를 막았어요!`:`${label}: 저주탄! 체력 -1${ended?' · 탈락!':''}`,{type,who:me,target,token,eliminated:ended});
+  curseAdvance(s,me);
+}
+function curseUse(s,me,index){
+  const c=s.curse,items=c.items[me];
+  if(c.used)return '이번 턴에는 이미 아이템을 사용했어요.';
+  if(!Number.isInteger(index)||index<0||index>=items.length)return '보유한 아이템이 아니에요.';
+  const kind=items[index];
+  if(kind==='heal'&&c.hp[me]>=CURSE_HP)return '체력이 이미 가득 찼어요.';
+  if(kind==='ward'&&c.shield[me])return '이미 방벽이 있어요.';
+  if(kind==='rotate'&&c.deck.length<2)return '남은 봉인석이 두 개 이상이어야 해요.';
+  items.splice(index,1);c.used=true;
+  if(kind==='heal')c.hp[me]++;
+  else if(kind==='ward')c.shield[me]=true;
+  else if(kind==='peek')c.peek={who:me,token:c.deck[c.deck.length-1]};
+  else if(kind==='rotate')c.deck.unshift(c.deck.pop());
+  curseLog(s,`${me} 님이 ${CURSE_ITEM_NAMES[kind]}을 사용했어요.`,{type:'item',who:me,item:kind});
+  return true;
+}
+function cursePublic(s,me){
+  const c=s.curse;if(!c)return null;
+  return {hp:c.hp,shield:c.shield,guardUsed:c.guardUsed,round:c.round,turnNo:c.turnNo,
+    items:c.items[me]??[],itemCounts:Object.fromEntries(s.players.map(p=>[p,c.items[p]?.length??0])),
+    used:s.turn===me&&c.used,peek:c.peek?.who===me&&s.turn===me?c.peek.token:null,
+    curseLeft:c.deck.filter(x=>x===1).length,blankLeft:c.deck.filter(x=>x===0).length,
+    history:c.history,last:c.last};
+}
+
 function finish(s, winners) { if(s.forced&&winners.length!==1){s.status='cancel';s.winners=[];s.log='무승부 · 양쪽 배팅 반환';return;} s.status = 'done'; s.winners = winners; }
 function nextTurn(s) {
   const alive = active(s);
@@ -1355,6 +1535,7 @@ function start(s) {
   if (s.game === 'bj') return bjStart(s);
   if (s.game === 'sd') return sdStart(s);
   if (s.game === 'rr') return rrRoomStart(s);
+  if (s.game === 'curse') return curseStart(s);
   if (s.game === 'yz') s.ys = Object.fromEntries(s.players.map(p => [p, Array(13).fill(null)]));
   if (s.game !== 'tile') { s.seed = randomInt(1, 2 ** 31); return; }
   const pool = Array.from({ length: 106 }, (_, i) => i);
@@ -1411,6 +1592,13 @@ function tick(s) {
     s.log = '시간이 지나 고르지 않은 사람은 다이했어요.';
     sdSettle(s);
     return true;
+  }
+  if(s.game==='curse'){
+    if(late<=TURN_MS)return false;
+    const p=s.turn,c=s.curse;c.hp[p]=Math.max(0,c.hp[p]-1);
+    if(c.hp[p]===0){if(!s.out.includes(p))s.out.push(p);c.shield[p]=false;}
+    curseLog(s,`${p} 님이 시간 초과로 체력 1을 잃었어요.${c.hp[p]===0?' · 탈락!':''}`,{type:'timeout',who:p,eliminated:c.hp[p]===0});
+    curseAdvance(s,p);return true;
   }
   if (s.game === 'rr') {
     if (late <= DAY) return false;
@@ -1469,7 +1657,7 @@ function playTiles(s, me, board) {
 }
 // 남의 패와 남은 더미는 보내지 않음
 function view(id, s, me) {
-  const { hands, pool, nonce, seed, scores, began, dec, fin, sdExchanged, rrHit, boost, ...rest } = s;
+  const { hands, pool, nonce, seed, scores, began, dec, fin, sdExchanged, rrHit, boost, curse, ...rest } = s;
   const out = {
     ...rest, id, me, boosted:!s.forced&&!!boost?.[me],
     seed: s.status === 'play' && s.players.includes(me) ? seed : undefined,
@@ -1479,8 +1667,9 @@ function view(id, s, me) {
     scores: s.status === 'done' ? scores : me in scores ? { [me]: scores[me] } : {},
     began: !!began[me],
     starts_in: s.status === 'play' && s.go ? Math.max(0, s.go - Date.now()) : 0,
-    wait_ms: Math.max(0, (s.status === 'play' ? (s.game === 'tile' || s.game === 'bj' || s.game === 'sd' ? TURN_MS : RAIN_MS) : (s.forced?DAY:WAIT_MS)) - (Date.now() - s.at)),
+    wait_ms: Math.max(0, (s.status === 'play' ? (s.game === 'tile' || s.game === 'bj' || s.game === 'sd' || s.game === 'curse' ? TURN_MS : RAIN_MS) : (s.forced?DAY:WAIT_MS)) - (Date.now() - s.at)),
   };
+  if(s.game==='curse')out.curse=cursePublic(s,me);
   if(s.status==='done'||s.status==='cancel'){const normal=s.status==='cancel'?s.bet:s.winners.includes(me)?Math.floor(s.pot/s.winners.length):0;out.payout=s.forced||s.status==='cancel'?normal:eventPayout(s.bet,normal,boost?.[me]);out.net=out.payout-s.bet;}
   if (s.game === 'bj' || s.game === 'sd') {
     // 남의 카드는 첫 장만 가려 둠(섯다는 첫 장만 보임). 끝나면 이긴 판을 가린 카드 없이 공개
@@ -1557,7 +1746,8 @@ async function rooms(q, me, store, read) {
   const answer = async r => (r.error ? fail(r.error) : reply({ room: { ...await roomView(id,r.s,me), seq:r.seq } }));
 
   if (q.do === 'gm_rooms') {
-    if (!SIZE[q.game]) return fail('없는 게임이에요.');
+    if(q.game==='tile')return reply({rooms:[]});
+    if (!Object.hasOwn(SIZE,q.game)) return fail('없는 게임이에요.');
     const { blobs } = await store.list({ prefix: `gmopen/${q.game}/` });
     const found = await Promise.all(blobs.slice(0, 30).map(async b => {
       const rid = b.key.split('/').pop(), r = await update(rid);
@@ -1578,9 +1768,10 @@ async function rooms(q, me, store, read) {
   }
   const openCount = async () => (await store.list({ prefix: `gmof/${mine}/` })).blobs.length;
   if (q.do === 'gm_create') {
+    if(q.game==='tile')return fail('루미큐브는 신규 방을 열 수 없어요.');
     if(await loanOverdue(mine))return fail(LOAN_BLOCK);
     const bet = Number(q.bet);
-    if (!/^[a-z0-9]{8,40}$/.test(id) || !SIZE[q.game]) return fail('요청이 올바르지 않아요.');
+    if (!/^[a-z0-9]{8,40}$/.test(id) || !Object.hasOwn(SIZE,q.game)) return fail('요청이 올바르지 않아요.');
     if (!Number.isInteger(bet) || bet < 1 || bet > 200) return fail('배팅금은 1~200코인이에요.'); // 카지노 배팅 한도
     const rid = `${mine}-${id}`;
     if (!(await latest(rid))) {
@@ -1597,6 +1788,7 @@ async function rooms(q, me, store, read) {
   if (q.do === 'gm_join') {
     const seen = await latest(id);
     if (!seen?.s) return fail('없는 방이에요.', 404);
+    if(seen.s.game==='tile'&&!seen.s.players.includes(me))return fail('루미큐브는 새로 참여할 수 없어요.');
     if(await loanOverdue(mine)||await anyLoanOverdue(seen.s.players))return fail(LOAN_BLOCK);
     if (!seen.s.players.includes(me) && (seen.s.status !== 'wait' || seen.s.players.length >= SIZE[seen.s.game])) return fail('이미 마감된 방이에요.');
     if (!seen.s.players.includes(me) && (await openCount()) >= ROOM_MAX) return fail('참여 중인 방이 너무 많아요.');
@@ -1731,6 +1923,20 @@ async function rooms(q, me, store, read) {
     sdSettle(s);
     return true;
   }));
+  if(q.do==='gm_curse_item'||q.do==='gm_curse_act')return answer(await update(id,s=>{
+    if(s.game!=='curse'||s.status!=='play'||!inRoom(s))return '진행 중인 대결이 아니에요.';
+    if(s.turn!==me||q.turnNo!==s.curse.turnNo)return '이미 진행된 차례거나 내 차례가 아니에요.';
+    if(q.do==='gm_curse_item')return curseUse(s,me,q.index);
+    if(q.kind==='guard'){
+      if(s.curse.guardUsed[me]||s.curse.shield[me])return '방어는 한 판에 한 번, 방벽이 없을 때만 사용할 수 있어요.';
+      s.curse.guardUsed[me]=true;s.curse.shield[me]=true;
+      curseLog(s,`${me} 님이 방벽을 펼치고 차례를 넘겼어요.`,{type:'guard',who:me});
+      curseAdvance(s,me);return true;
+    }
+    if(q.kind==='self'){curseAttack(s,me,me);return true;}
+    if(q.kind!=='attack'||q.target===me||!active(s).includes(q.target))return '공격할 상대를 선택해 주세요.';
+    curseAttack(s,me,q.target);return true;
+  }));
   if (q.do === 'gm_rr_pull') return answer(await update(id, s => {
     if (s.game !== 'rr' || s.status !== 'play' || !inRoom(s)) return '진행 중인 판이 아니에요.';
     if (s.turn !== me) return '내 차례가 아니에요.';
@@ -1744,6 +1950,7 @@ async function rooms(q, me, store, read) {
     return true;
   }));
   if (q.do === 'gm_quit') return answer(await update(id, s => {
+    if(s.status==='play'&&inRoom(s)&&s.game==='curse'){curseOut(s,me,'quit');return true;}
     if (s.status === 'play' && inRoom(s) && s.game === 'rr') {
       rrRoomOut(s, me, 'quit'); return true;
     }

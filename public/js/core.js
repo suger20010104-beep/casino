@@ -110,6 +110,7 @@ C.sfx = name => {
     case 'chip': tone(1800, 0, .06, 'square', .06); tone(1200, .04, .08, 'square', .05); break;
     case 'click': tone(900, 0, .04, 'square', .05); break;
     case 'card': noise(0, .07, .25, 2500); break;
+    case 'dice_shake': for(let i=0;i<10;i++)noise(i*.075,.035,.14,900+i*30); break;
     case 'spin': for (let i = 0; i < 6; i++) tone(500 + i * 40, i * .07, .05, 'square', .04); break;
     case 'stop': tone(220, 0, .12, 'triangle', .2); break;
     case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .22, 'triangle', .16)); break;
