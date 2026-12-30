@@ -7,7 +7,7 @@
     let alive = true, busy = false;
     C.setCleanup(() => { alive = false; });
 
-    const felt = el('div', 'felt'); body.append(felt);
+    const felt = el('div', 'felt bj-dealer-felt'); body.append(felt);
     const dealer = el('div', 'hand'), player = el('div', 'hand');
     const msg = el('div', 'bigmsg', ''); const ctl = el('div');
     felt.append(dealer, msg, player);

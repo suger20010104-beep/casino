@@ -3,7 +3,7 @@
   C.bjPvp = (room, back) => C.pvpRoom(room, {
     title: '블랙잭 · 유저 대결', back,
     render(box, r, act) {
-      const felt = el('div', 'felt'); box.append(felt);
+      const felt = el('div', 'felt bj-pvp-felt'); box.append(felt);
       felt.append(el('div', 'bigmsg', r.status === 'done' ? (r.log || '결과') : r.turn === r.me ? '내 차례예요 — 히트 또는 스탠드' : `${r.turn} 님 차례예요`));
       for (const p of r.players) {
         const out = r.out.includes(p), mineRow = p === r.me;

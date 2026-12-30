@@ -70,7 +70,7 @@
       C.pvpRoom(room, {
         title: '섯다 · 유저 대결', back: () => { C.setCleanup(null); open(); },
         render(box, r, act) {
-          const felt = el('div', 'felt'); box.append(felt);
+          const felt = el('div', 'felt sd-pvp-felt'); box.append(felt);
           const waiting = r.status === 'play' && r.decided[r.me];
           felt.append(el('div', 'bigmsg', r.status === 'done' ? (r.log || '결과') : waiting ? '다른 사람을 기다려요…' : '승부할까요, 다이할까요?'));
           for (const p of r.players) {
@@ -102,7 +102,7 @@
     function dealer() {
       body.innerHTML = '';
       let busy = false;
-      const felt = el('div', 'felt'), dl = el('div', 'prow'), pl = el('div', 'prow me'), msg = el('div', 'bigmsg', ''), ctl = el('div');
+      const felt = el('div', 'felt sd-dealer-felt'), dl = el('div', 'prow'), pl = el('div', 'prow me'), msg = el('div', 'bigmsg', ''), ctl = el('div');
       body.append(felt, ctl, guide()); felt.append(dl, msg, pl);
       const show = (row, name, cards, label, hw) => { row.innerHTML = ''; const lab = el('div', 'lab'); lab.append(el('span', null, name), el('b', null, label || '')); const c = el('div', 'cards'); cards.forEach(x => c.append(C.hwatu(x))); row.append(lab, c); };
       function bet() {

@@ -269,7 +269,7 @@ html,body{background:#000}
 #login>.decor *{pointer-events:none}
 .decor svg{position:absolute;display:block;overflow:visible;filter:drop-shadow(0 0 5px rgba(255,63,184,.75))}
 .curtain{top:0;width:34cqw;height:46cqw}.curtain.l{left:0}.curtain.r{right:0;transform:scaleX(-1)}
-.slot{width:10cqw;height:19cqw;top:80cqw;opacity:.75}.slot.sl{left:1cqw}.slot.sr{right:1cqw}
+.decor .slot{width:10cqw;height:19cqw;top:80cqw;opacity:.75}.decor .slot.sl{left:1cqw}.decor .slot.sr{right:1cqw}
 .lily{width:20cqw;height:20cqw;right:3cqw;top:12cqw;filter:drop-shadow(0 0 7px rgba(224,20,60,.9))}
 .floor{left:0;bottom:0;width:100%;height:40cqw;opacity:.92}
 .sign{margin:7cqw 6cqw 0}
@@ -384,3 +384,166 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 .sd-settlement-row.sd-total{border-block:1px solid rgba(255,63,184,.35);margin:1cqw 0;padding:2.2cqw 0;color:#ff9bda;font-size:4.2cqw}
 .sd-settlement-row.sd-profit b{color:var(--ok)}
 .sd-settlement-row.sd-loss b{color:var(--bad)}
+
+/* Responsive: no horizontal overflow, safe-area aware, mobile controls remain available. */
+#app, #shell, #view, .game-body{min-width:0}
+#view, .game-body{max-width:100%}
+.rowbtn{align-items:stretch}
+.rowbtn>*{min-width:0}
+.rowbtn>.btn+.btn{margin-top:0}
+.btn, .note, .bigmsg, .room .tx, .muser, .mlog{overflow-wrap:anywhere}
+.gbar{gap:8px}
+.gbar h3{min-width:0;text-align:center;overflow-wrap:anywhere}
+.gbar .back{flex:none;white-space:nowrap}
+#top .iconbtn{flex:none}
+#chips{flex:none;max-width:52%;min-width:0}
+#chips i{flex:none}
+#chipNum{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cards, .hand, .prow, .room, .tset{min-width:0}
+.prow .lab>*{min-width:0;overflow-wrap:anywhere}
+.games{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gcard{min-width:0}
+.gcard .nm,.gcard .ds{overflow-wrap:anywhere}
+.slot{width:100%;height:auto;opacity:1}
+#login{min-height:100vh;min-height:100dvh}
+#login .pic{max-width:min(100%,75vh);max-width:min(100%,75dvh);container-type:inline-size;flex-shrink:0}
+#login .pic input{font-size:max(16px,4cqw)}
+#yz{height:100vh;height:100dvh;flex-direction:column;align-items:center;justify-content:flex-start;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:hidden}
+#yzx{position:relative;left:auto;top:auto;flex:none;align-self:center;max-width:100%;min-height:40px;margin:4px 0;padding:8px 16px;white-space:normal}
+#yz iframe{display:block;width:100%;max-width:520px;min-height:0;height:auto;flex:1}
+#yzdone{padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+#rummy{height:100vh;height:100dvh;bottom:auto;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));min-height:0}
+#ttop,#tline,#tplayers,#tmsg,#tacts{flex:none;min-width:0;overflow-wrap:anywhere}
+#thand{flex:none;max-height:min(46cqw,29dvh)}
+#tboard{overflow:auto}
+#tacts button{min-width:0;min-height:36px;overflow-wrap:anywhere}
+#tline b{flex:none}
+@media(max-width:600px), (max-width:900px) and (pointer:coarse){
+  html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+  #app{width:100%;max-width:600px;height:100vh;height:100dvh;min-height:0}
+  #shell{height:100%;min-height:0;padding-top:env(safe-area-inset-top,0px)}
+  #login{height:100%;min-height:0;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);overflow:auto}
+  #login .pic{max-width:min(100%,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))* .75))}
+  #top{position:relative;top:auto;flex:none}
+  #top .row{gap:clamp(5px,1.5cqw,8px);padding:6px 10px}
+  #top .who{font-size:clamp(11px,3.3cqw,15px)}
+  #top .who b{font-size:clamp(12px,3.7cqw,17px)}
+  #chips{font-size:clamp(15px,4.2cqw,20px);padding:4px 10px;gap:5px}
+  #chips i{width:16px;height:16px}
+  #top .iconbtn{width:34px;height:34px;font-size:17px}
+  #view{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:10px max(10px,env(safe-area-inset-right,0px)) 12px max(10px,env(safe-area-inset-left,0px));scroll-padding:10px}
+  #tabs{position:relative;bottom:auto;flex:none;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #tabs button{padding:4px 0 6px;min-height:46px;font-size:11px}
+  #tabs button b{font-size:19px;line-height:1.05;margin-bottom:2px}
+  .gbar{margin-bottom:8px;min-height:32px}
+  .gbar .back{padding:6px 10px;font-size:12px;min-height:32px}
+  .gbar h3{font-size:clamp(18px,4.8cqw,24px)}
+  h2.title{font-size:clamp(25px,7cqw,37px);margin:0 0 8px}
+  h2.title small{font-size:12px}
+  .hero{padding:9px;margin-bottom:10px}
+  .hero b{font-size:clamp(22px,6cqw,30px);margin-bottom:2px}
+  .hero p,.note,.empty{font-size:clamp(12px,3.25cqw,15px);line-height:1.4}
+  .games{gap:8px}
+  .gcard{min-height:clamp(78px,14dvh,114px);padding:7px 5px;gap:3px}
+  .gcard .ic{font-size:clamp(24px,8cqw,36px)}
+  .gcard .nm{font-size:clamp(14px,4cqw,19px)}
+  .gcard .ds{font-size:clamp(10px,2.9cqw,13px)}
+  .gcard .tg{top:4px;right:4px;font-size:10px;padding:1px 5px}
+  .panel{padding:10px;margin-bottom:10px}
+  .note{margin-bottom:7px}
+  .btn{font-size:clamp(13px,3.9cqw,17px);min-height:40px;padding:9px 8px;letter-spacing:0;line-height:1.25}
+  .btn.small{min-height:34px;font-size:12px;padding:6px 10px}
+  .btn+.btn{margin-top:8px}
+  .rowbtn{gap:6px}
+  .rowbtn>.btn+.btn{margin-top:0}
+  .bigmsg{font-size:clamp(17px,4.7cqw,24px);line-height:1.18;margin:8px 0;min-height:0}
+  .bet{gap:7px}
+  .bet .q{gap:5px}
+  .bet .q button{min-width:0;min-height:36px;font-size:13px;padding:5px 0}
+  .bet .amt{gap:7px}
+  .bet .amt button{flex:none;width:38px;height:38px;font-size:19px}
+  .bet .amt input{padding:5px;font-size:clamp(18px,5.5cqw,24px);min-height:40px}
+  .bet .cap{font-size:12px}
+  .felt,.slot{padding:9px;border-width:5px;border-radius:14px}
+  .slot .head{margin-bottom:8px;font-size:clamp(17px,5cqw,24px)}
+  .reels{gap:6px;padding:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .reel{aspect-ratio:auto;height:clamp(76px,18dvh,145px);font-size:clamp(35px,13cqw,65px)}
+  .paytable{font-size:12px;margin-top:7px;gap:5px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .paytable span{white-space:nowrap}
+  .wheelwrap{width:clamp(106px,20dvh,190px);height:auto;aspect-ratio:1;margin:0 auto 5px}
+  .wheelwrap .ptr{top:-3px;border-left-width:7px;border-right-width:7px;border-top-width:14px}
+  .rlres{width:33%;height:33%;font-size:clamp(24px,7cqw,35px);border-width:3px}
+  .chipsel{gap:10px;margin:6px 0}
+  .chipsel button{width:34px;height:34px;font-size:12px;border-width:3px}
+  .chipsel button.on{transform:translateY(-2px) scale(1.08)}
+  .rltable{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+  .rltable .zero{grid-column:1/-1!important}
+  .rl{padding:3px 0;min-height:30px;font-size:14px}
+  .rl.out{font-size:12px}
+  .rl .chip{font-size:9px;min-width:15px;padding:1px 3px;right:1px;top:1px;color:#210418}
+  .outs,.outs2{gap:3px;margin-top:3px}
+  .rtable{height:clamp(150px,32dvh,230px)}
+  .cards{gap:5px;min-height:0}
+  .pcard{width:clamp(37px,12cqw,60px);height:clamp(54px,17cqw,85px);font-size:clamp(12px,4cqw,18px);padding:4px}
+  .pcard .c{font-size:clamp(22px,7cqw,34px)}
+  .hcard{width:clamp(44px,14cqw,66px);height:clamp(62px,19cqw,90px);padding:5px 3px}
+  .hcard .hm{font-size:clamp(12px,3.5cqw,16px)}
+  .hcard .hi,.hcard.back{font-size:clamp(22px,6.5cqw,32px)}
+  .hcard .hn{font-size:clamp(10px,2.7cqw,13px)}
+  .hand{margin:4px 0}
+  .hand .lab{padding:3px 7px;margin-bottom:5px;font-size:12px}
+  .hand .lab b{font-size:14px}
+  .prow{padding:6px;margin-bottom:0}
+  .prow .lab{font-size:12px;line-height:1.25;margin-bottom:5px;gap:4px;flex-wrap:wrap}
+  .prow .cards{gap:5px;justify-content:center}
+  .sd-dealer-felt,.bj-dealer-felt,.sd-pvp-felt,.bj-pvp-felt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:start}
+  .sd-dealer-felt>.bigmsg,.bj-dealer-felt>.bigmsg,.sd-pvp-felt>.bigmsg,.bj-pvp-felt>.bigmsg{grid-column:1/-1;grid-row:1;margin:2px 0 5px}
+  .sd-dealer-felt>.prow,.bj-dealer-felt>.hand{min-width:0}
+  .sd-exchange{margin:8px 0;padding:8px}
+  .sd-exchange-head{font-size:14px;margin-bottom:4px}
+  .sd-exchange-count{font-size:12px}
+  .sd-exchange-buttons .btn{font-size:12px;min-height:38px;padding:7px 4px}
+  .sd-guide{margin-top:9px;padding:8px}
+  .sd-guide-title{margin-bottom:5px}
+  .sd-guide-title h3{font-size:16px}
+  .sd-guide-title>span{font-size:11px}
+  .sd-rank-row{padding:5px;gap:5px;font-size:11px;line-height:1.3;grid-template-columns:23% minmax(0,1fr)}
+  .sd-special{margin-top:5px;padding:5px}
+  .sd-special-title{font-size:12px;margin-bottom:2px}
+  .sd-special-row{font-size:11px;line-height:1.35;gap:4px}
+  .sd-guide-foot{font-size:10px;margin-top:5px;line-height:1.35}
+  .sd-settlement{margin-top:8px;padding:8px}
+  .sd-settlement-row{font-size:13px;padding:4px}
+  .sd-settlement-row.sd-total{font-size:15px;margin:2px 0;padding:6px}
+  .room{padding:8px;gap:7px}
+  .room .tx,.room .tx span{font-size:12px}
+  .room .tx b{font-size:14px}
+  .toast{bottom:calc(56px + env(safe-area-inset-bottom,0px));font-size:13px;padding:9px 13px}
+  #rummy{width:100%;max-width:600px;gap:5px;font-size:13px}
+  #ttop button,#tacts button{font-size:12px;padding:6px;min-height:36px}
+}
+@media(max-width:600px) and (max-height:670px){
+  #view{padding-top:7px;padding-bottom:8px}
+  .gcard{min-height:76px}
+  .wheelwrap{width:clamp(92px,17dvh,130px)}
+  .reel{height:78px}
+  .rl{min-height:26px;font-size:13px;padding:2px 0}
+  .rl.out{font-size:11px}
+  .chipsel button{width:30px;height:30px}
+  .sd-guide-foot{font-size:10px}
+}
+
+@media(max-width:600px), (max-width:900px) and (pointer:coarse){
+  .roulette-head{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:12px;align-items:center;margin-bottom:4px}
+  .roulette-head .wheelwrap{width:100%;max-width:min(150px,18dvh);height:auto;margin:0 auto}
+  .roulette-head .bigmsg{margin:0;font-size:clamp(16px,4.5cqw,23px)}
+  .roulette-body>.note{margin-top:6px!important;margin-bottom:0}
+  .roulette-body>.rowbtn{margin:5px 0}
+}
+@media(max-width:600px) and (max-height:670px){
+  .roulette-head{grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:8px}
+  .roulette-head .wheelwrap{max-width:100px}
+  .roulette-body .chipsel{margin:3px 0}
+  .roulette-body .btn{min-height:36px;padding:6px}
+  .roulette-body>.note{font-size:11px;line-height:1.3}
+}

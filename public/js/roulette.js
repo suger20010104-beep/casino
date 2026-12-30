@@ -25,13 +25,15 @@
 
   function open() {
     const body = C.gameFrame('룰렛');
+    body.classList.add('roulette-body');
     let alive = true, busy = false, rot = 0, chipV = 5;
     const bets = []; // {t, v, a}
     C.setCleanup(() => { alive = false; });
 
+    const head = el('div', 'roulette-head');
     const wrap = el('div', 'wheelwrap'), w = wheel();
-    const res = el('div', 'rlres'); wrap.append(w.svg, el('div', 'ptr'), res); body.append(wrap);
-    const msg = el('div', 'bigmsg', '칩을 골라 칸을 눌러 걸어 보세요'); body.append(msg);
+    const res = el('div', 'rlres'); wrap.append(w.svg, el('div', 'ptr'), res); head.append(wrap);
+    const msg = el('div', 'bigmsg', '칩을 골라 칸을 눌러 걸어 보세요'); head.append(msg); body.append(head);
 
     const total = () => bets.reduce((a, b) => a + b.a, 0);
     const sel = el('div', 'chipsel');

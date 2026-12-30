@@ -145,10 +145,10 @@ C.card = c => {
 
 // ── 게임 화면 틀 ──
 C.gameFrame = (title, onBack) => {
-  const v = $('#view'); v.innerHTML = '';
+  const v = $('#view'); v.innerHTML = ''; v.scrollTop = 0;
   const bar = el('div', 'gbar'), back = el('button', 'back', '← 로비', () => { C.sfx('click'); onBack ? onBack() : C.home(); });
   bar.append(back, el('h3', null, title), el('span')); v.append(bar);
-  const body = el('div'); v.append(body);
+  const body = el('div', 'game-body'); v.append(body);
   return body;
 };
 C.setCleanup = fn => { C.cleanup = fn; };

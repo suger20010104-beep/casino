@@ -44,7 +44,7 @@
   async function soloStart(n, back) {
     try { await C.api({ do: 'yzs_start', bet: n }); } catch (e) { return C.toast(e.message); }
     solo = { bet: n, total: 0, s: null, done: false, sure: 0, back };
-    show('/yahtzee.html?solo=1', '포기하고 나가기');
+    show('/yahtzee.html?solo=1&v=mobile1', '포기하고 나가기');
   }
   async function soloEnd(forfeit) {
     const y = solo; if (!y) return;
@@ -65,7 +65,7 @@
     await sleep(wait);
     if (!vs) return;
     try { await C.api({ do: 'gm_begin', id: room.id, device: C.deviceId }); } catch {} // 다시 들어온 경우는 '이미 시작'이라 무시
-    show('/yahtzee.html', '잠시 나가기');
+    show('/yahtzee.html?v=mobile1', '잠시 나가기');
     vs.timer = setTimeout(vsTick, 1500);
   }
   async function vsTick() {

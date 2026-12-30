@@ -6,7 +6,7 @@
   C.showTab = name => {
     if (C.cleanup) { try { C.cleanup(); } catch {} C.cleanup = null; }
     document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
-    const v = $('#view'); v.innerHTML = '';
+    const v = $('#view'); v.innerHTML = ''; v.scrollTop = 0;
     window.scrollTo(0, 0);
     if (name === 'lobby') return lobby(v);
     C.tabs[name](v);
