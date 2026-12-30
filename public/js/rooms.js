@@ -6,7 +6,7 @@
 
   const ROSTERS = new Map(); // 방별 지난 인원; 재조회마다 같은 알림을 반복하지 않음
   // onEnter(room): 시작된 방으로 입장
-  C.roomLobby = (body, game, onEnter, notice) => {
+  C.roomLobby = (body, game, onEnter, notice, targetId = null) => {
     let alive = true, timer = 0, loading = false, reload = false, prompt = null, promptedRoom = null;
     const starting = new Set();
     const entered = ENTERED, settling = new Set();
@@ -102,7 +102,7 @@
         if (!alive) return;
         const restricted=!!C.state.loanStatus?.overdue;lockNote.hidden=!restricted;if(betControl?.go)betControl.go.disabled=restricted;
         mineBox.innerHTML = '';
-        const myRooms = mine.rooms.filter(x => x.game === game);
+        const myRooms = mine.rooms.filter(x => x.game === game).sort((a,b)=>Number(b.id===targetId)-Number(a.id===targetId));
         if (promptedRoom && !myRooms.some(r => r.id === promptedRoom && r.status === 'wait')) dismiss();
         for (const r of myRooms) {
           const leftEarly = r.out.includes(r.me) && !r.players.includes(r.me);
@@ -111,7 +111,7 @@
           const row = el('div', 'room'), tx = el('div', 'tx');
           tx.append(el('b', null, `${r.forced?'⚔️ 야차 · ':''}${C.displayName(r.host)}님의 방 · 배팅 ${won(r.bet)}`), el('span', null, r.status === 'wait' ? `${r.players.map(C.displayName).join(', ')} (${r.players.length}/${MAX[game]})` : '진행 중'));
           row.append(tx);
-          if (r.status === 'play') { row.append(el('button', 'btn small', '입장', () => { entered.add(r.id); stop(); onEnter(r); })); if (!entered.has(r.id) && r.starts_in !== undefined) { /* 한 번은 자동으로 들어감 */ entered.add(r.id); stop(); onEnter(r); return; } }
+          if (r.status === 'play') { row.append(el('button', 'btn small', '입장', () => { entered.add(r.id); stop(); onEnter(r); })); if ((!targetId||r.id===targetId) && !entered.has(r.id) && r.starts_in !== undefined) { /* 한 번은 자동으로 들어감 */ entered.add(r.id); stop(); onEnter(r); return; } }
           else if(r.forced){
             tx.append(el('span','room-ready','거절 불가 · 200칩 차감 완료 · 승리 800칩'));
             if(r.ready?.[r.me])tx.append(el('span','room-waiting','상대방 준비 대기 중 (24시간)'));

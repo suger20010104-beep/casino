@@ -1,15 +1,19 @@
 // 러시안 룰렛 (세광특별시에서 가져옴): 6칸 중 한 칸이 꽝, 번갈아 당기고 걸린 쪽이 짐
 // 딜러전(3배, 하루 6번) · 공개 유저대결(2~3인, 마지막 생존자가 전체 판돈 수령)
 (() => {
-  const GUN_SVG = (() => {
-    const box = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
-    return '<svg viewBox="0 0 48 24" shape-rendering="crispEdges" aria-hidden="true">' + [
+  // 기존 픽셀 그래픽을 SVG 네임스페이스에서 직접 생성. HTML 삽입/레이아웃 의존성을 제거.
+  const GUN_PIXELS = [
       [23, 4, 24, 7, '#15171d'], [24, 5, 22, 3, '#aab3c2'], [24, 8, 22, 2, '#5d6678'], [43, 2, 3, 2, '#15171d'], [23, 11, 16, 2, '#3b4150'],
       [10, 3, 15, 12, '#15171d'], [11, 4, 13, 10, '#7c869a'], [11, 6, 13, 2, '#c3cbd8'], [11, 10, 13, 2, '#4a5264'], [6, 5, 5, 8, '#5d6678'], [5, 2, 4, 4, '#15171d'],
       [3, 11, 10, 6, '#15171d'], [2, 15, 9, 5, '#15171d'], [1, 19, 9, 4, '#15171d'], [4, 12, 8, 4, '#8a5230'], [3, 16, 7, 4, '#8a5230'], [2, 20, 7, 2, '#6b3d22'],
       [13, 15, 9, 1, '#15171d'], [21, 15, 1, 4, '#15171d'], [13, 19, 9, 1, '#15171d'], [16, 15, 2, 3, '#c3cbd8']
-    ].map(v => box(...v)).join('') + '</svg>';
-  })();
+    ];
+  function makeGunSprite() {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns,'svg');
+    for(const [key,value] of Object.entries({viewBox:'0 0 48 24',width:'100%',height:'100%',preserveAspectRatio:'xMidYMid meet','shape-rendering':'crispEdges','aria-hidden':'true',class:'rr-gun-sprite'}))svg.setAttribute(key,value);
+    for(const [x,y,width,height,fill] of GUN_PIXELS){const rect=document.createElementNS(ns,'rect');for(const [key,value] of Object.entries({x,y,width,height,fill}))rect.setAttribute(key,String(value));svg.append(rect);}
+    return svg;
+  }
 
   // 핏자국: 화면 전체(blood)면 잠시 뒤 사라짐
   function bloodSplash(at, cls) {
@@ -36,7 +40,7 @@
   // 테이블 위의 권총: 총구는 당길 차례인 쪽을 향함 (나=아래, 상대=위)
   function gunTable(root, otherName) {
     const t = el('div', 'rtable'), top = el('span', 'rname top', otherName), me = el('span', 'rname bottom', '나'), gun = el('div', 'rgun'), kick = el('div', 'rkick');
-    const count = el('span', 'rcount', ''); kick.innerHTML = GUN_SVG; kick.append(el('i', 'rflash')); gun.append(kick);
+    const count = el('span', 'rcount', ''); kick.append(makeGunSprite(),el('i', 'rflash')); gun.append(kick);
     t.append(top, gun, me, count); root.append(t);
     let angle = 0;
     const turn = a => gun.style.transform = `translate(-50%,-50%) rotate(${a}deg)`;
@@ -59,13 +63,14 @@
 
   const refresh = () => C.api({ do: 'me' }).catch(() => {});
 
-  function open(duel = false) {
+  function open(duel = false, duelId = null) {
     const body = C.gameFrame('러시안 룰렛');
     let alive = true, timer = 0, lobbyStop = null;
     C.setCleanup(() => { alive = false; clearTimeout(timer); if (lobbyStop) lobbyStop(); });
     if(duel) pvp(); else menu();
 
     async function menu() {
+      duelId=null;
       clearTimeout(timer); if (lobbyStop) { lobbyStop(); lobbyStop = null; } body.innerHTML = '';
       const p = el('div', 'panel'); body.append(p);
       p.append(el('p', 'note', '6칸 중 한 칸이 꽝이에요.\n번갈아 방아쇠를 당기고, 걸린 쪽이 져요.'));
@@ -134,7 +139,7 @@
       const inner = el('div'); body.append(inner);
       lobbyStop = C.roomLobby(inner, 'rr', room => {
         lobbyStop = null; roomPlay(room);
-      });
+      }, duelId ? '야차 상대가 준비하면 게임판이 표시돼요.' : null, duelId);
       const legacy = el('button', 'btn ghost', '이전 도전 내역', () => {
         if (lobbyStop) { lobbyStop(); lobbyStop = null; }
         legacyPvp();
@@ -148,26 +153,28 @@
       if (lobbyStop) { lobbyStop(); lobbyStop = null; }
       const back = () => { if (C.cleanup) C.cleanup(); C.setCleanup(null); open(); };
       C.pvpRoom(room, {
-        title: '러시안 룰렛 · 유저 대결', back,
+        title: room.forced ? '러시안 룰렛 · 야차' : '러시안 룰렛 · 유저 대결', back,
         render(box, r, act) {
+          const players=Array.isArray(r.players)?r.players:[r.me], outPlayers=Array.isArray(r.out)?r.out:[], winners=Array.isArray(r.winners)?r.winners:[];
+          const display=name=>C.displayName?.(name)??name;
           const roster = el('div', 'rr-roster');
-          for (const p of r.players) {
-            const out = r.out.includes(p), turn = p === r.turn && r.status === 'play';
-            const person = el('div', 'rr-person' + (out ? ' out' : '') + (turn ? ' turn' : ''));
-            person.append(el('b', '', C.displayName(p) + (p === r.me ? ' (나)' : '')), el('span', '', out ? '탈락' : turn ? (p === r.me ? '내 차례' : '진행 중') : r.winners.includes(p) ? '승리' : '대기'));
-            roster.append(person);
-          }
           box.append(roster);
-          const opponent = r.turn && r.turn !== r.me ? r.turn : r.players.find(p => p !== r.me && !r.out.includes(p)) || r.players.find(p => p !== r.me) || '상대';
-          const title = el('div', 'bigmsg', r.status === 'play' ? (r.turn === r.me ? '당신의 차례예요!' : `${C.displayName(r.turn)}님의 차례예요…`) : '대결 종료');
+          const opponent = r.turn && r.turn !== r.me ? r.turn : players.find(p => p !== r.me && !outPlayers.includes(p)) || players.find(p => p !== r.me) || '상대';
+          const title = el('div', 'bigmsg', r.status === 'play' ? (r.turn === r.me ? '당신의 차례예요!' : `${display(r.turn||'상대')}님의 차례예요…`) : '대결 종료');
           box.append(title);
-          const g = gunTable(box, C.displayName(opponent));
+          const g = gunTable(box, display(opponent));
           g.aim(r.turn === r.me);
           g.left(Math.max(0, 6 - (r.rrStep ?? 0)));
+          for (const p of players) {
+            const out = outPlayers.includes(p), turn = p === r.turn && r.status === 'play';
+            const person = el('div', 'rr-person' + (out ? ' out' : '') + (turn ? ' turn' : ''));
+            person.append(el('b', '', display(p) + (p === r.me ? ' (나)' : '')), el('span', '', out ? '탈락' : turn ? (p === r.me ? '내 차례' : '진행 중') : winners.includes(p) ? '승리' : '대기'));
+            roster.append(person);
+          }
           box.append(el('p', 'note', `라운드 ${r.rrRound ?? 1} · 판돈 ${won(r.pot)} · 내 배팅 ${won(r.bet)}`));
           if (r.log) box.append(el('p', 'note', r.log));
           if (r.status === 'play') {
-            if (r.out.includes(r.me)) box.append(el('div', 'bigmsg lose', '탈락했어요. 남은 대결을 관전할 수 있어요.'));
+            if (outPlayers.includes(r.me)) box.append(el('div', 'bigmsg lose', '탈락했어요. 남은 대결을 관전할 수 있어요.'));
             else {
               const pull = el('button', 'btn red', '방아쇠 당기기', () => {
                 pull.disabled = true;
@@ -181,7 +188,7 @@
             box.append(el('p', 'note', '마지막 한 사람이 전체 판돈을 가져가요. 각 차례는 24시간 안에 진행해 주세요.'));
             box.append(el('button', 'btn ghost', '방 목록으로', back));
           } else {
-            box.append(C.pvpResult(r), el('button', 'btn', '방 목록으로', back));
+            box.append(C.pvpResult({...r,winners,out:outPlayers}), el('button', 'btn', '방 목록으로', back));
           }
         },
       });

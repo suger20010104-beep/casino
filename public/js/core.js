@@ -125,7 +125,7 @@ C.isMuted = () => muted;
 // ── 번쩍이는 효과 ──
 C.confetti = (n = 36) => {
   const box = el('div'); box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:120;overflow:hidden';
-  const cols = ['#ff3fb8', '#ffd1ee', '#ff2bb0', '#ffeaf6', '#4fe08a'];
+  const cols = ['var(--neon)', 'var(--gold2)', 'var(--user-accent,#ff2bb0)', 'var(--cream)', 'var(--ok)'];
   for (let i = 0; i < n; i++) {
     const p = el('i'); const s = 6 + Math.random() * 8;
     p.style.cssText = `position:absolute;top:-20px;left:${Math.random() * 100}%;width:${s}px;height:${s * 1.6}px;background:${cols[i % cols.length]};border-radius:2px;opacity:.95;transition:transform ${1.6 + Math.random() * 1.4}s ease-in,top ${1.6 + Math.random()}s ease-in`;

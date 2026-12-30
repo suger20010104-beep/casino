@@ -28,6 +28,8 @@
     for(const [key,name] of [['text','--user-text'],['background','--user-bg'],['accent','--user-accent']]) {
       if(valid)root.style.setProperty(name,theme[key]);else root.style.removeProperty(name);
     }
+    if(valid)root.style.setProperty('--user-accent-rgb',[1,3,5].map(i=>parseInt(theme.accent.slice(i,i+2),16)).join(','));
+    else root.style.removeProperty('--user-accent-rgb');
     const setFont=Number.isInteger(font)&&font>=0&&font<FONTS.length;
     root.classList.toggle('personal-font',setFont);
     if(setFont){root.style.setProperty('--user-font',`"${FONTS[font]}",system-ui,sans-serif`);fontLink(font);}
@@ -61,7 +63,7 @@
       const box=$('#duelLobby');if(box) paintDuels(box,r.duels);
     }
   };
-  C.openDuel=d=>{const game=GAME[d.game];if(!game)return;C.home();C.games[game[1]].open(true);window.scrollTo(0,0);};
+  C.openDuel=d=>{const game=GAME[d.game];if(!game)return;C.home();C.games[game[1]].open(true,d.id);window.scrollTo(0,0);};
   function paintDuels(box,list){
     box.innerHTML='';box.hidden=!list.length;
     for(const d of list){
@@ -102,7 +104,7 @@
       title();const panel=el('div','panel shop-editor');panel.append(el('h3',null,INFO[item.kind][1]));view.append(panel);
       if(item.kind==='theme'){
         const t={...DEFAULT,...data.preferences.theme};const preview=el('div','shop-preview','괴담 카지노 · 미리보기');
-        const update=()=>{preview.style.color=t.text;preview.style.background=t.background;preview.style.borderColor=t.accent;};
+        const update=()=>{preview.style.color=t.text;preview.style.background=t.background;preview.style.borderColor=t.accent;preview.style.boxShadow='0 0 14px '+t.accent+'80';};
         for(const [key,label] of [['text','글자색'],['background','배경색'],['accent','포인트 배경색']])rgbRows(panel,label,t[key],val=>{t[key]=val;update();});
         update();panel.append(preview,el('button','btn','이 색상으로 적용',()=>execute(item,{theme:t})));
       }else if(item.kind==='rankcolor'){

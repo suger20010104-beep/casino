@@ -90,7 +90,7 @@
     const p = el('div', 'panel'); box.append(p);
     p.append(el('p', 'note', '가입한 모든 사람에게 같은 칩을 한 번에 지급해요.'));
     const n = el('input'); n.type = 'number'; n.placeholder = '지급할 칩'; n.inputMode = 'numeric';
-    n.style.cssText = 'width:100%;margin-bottom:10px;padding:12px;font-size:18px;text-align:center;color:var(--gold2);background:#070006;border:1px solid #c2208a;border-radius:8px';
+    n.style.cssText = 'width:100%;margin-bottom:10px;padding:12px;font-size:18px;text-align:center;color:var(--gold2);background:var(--bg);border:1px solid var(--gold3);border-radius:8px';
     p.append(n, el('button', 'btn', '모두에게 지급', async () => {
       const v = Number(n.value); if (!Number.isInteger(v) || v < 1) return C.toast('칩 수를 적어 주세요.');
       if (!confirm(`가입한 모든 사람에게 ${v.toLocaleString()}칩을 지급할까요?`)) return;

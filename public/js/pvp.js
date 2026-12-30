@@ -15,7 +15,7 @@
   C.pvpRoom = (room, opt) => {
     const body = C.gameFrame(opt.title, () => { stop(); opt.back(); });
     const box = el('div'); body.append(box);
-    let badgeRevision=-1;
+    let badgeRevision=-1, failedRender=false;
     let alive = true, timer = 0, last = -1, cur = room, settled = false;
     const stop = () => { alive = false; clearTimeout(timer); };
     C.setCleanup(stop);
@@ -31,7 +31,11 @@
     function apply(r) {
       if (!alive || r.seq < last) return; // 늦게 도착한 조회로 교환 전 패가 다시 표시되지 않게 함
       cur = r;
-      if (r.seq !== last || badgeRevision!==C.rankEmojiRev) { badgeRevision=C.rankEmojiRev; last = r.seq; box.innerHTML = ''; opt.render(box, r, act); }
+      if (failedRender || r.seq !== last || badgeRevision!==C.rankEmojiRev) {
+        box.innerHTML = '';
+        try { opt.render(box,r,act); last=r.seq;badgeRevision=C.rankEmojiRev;failedRender=false; }
+        catch(e){ last=r.seq;failedRender=true;box.innerHTML=''; box.append(el('div','empty','게임 화면을 다시 불러오는 중이에요.'),el('button','btn ghost','다시 표시하기',()=>apply(cur)));console.error('게임 화면 렌더링 오류',e); }
+      }
       const t = box.querySelector('.tm'); if (t) t.textContent = `${Math.ceil(r.wait_ms / 1000)}초`;
       if (r.status === 'done' || r.status === 'cancel') finishUp(r);
     }

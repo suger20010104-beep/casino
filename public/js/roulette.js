@@ -9,17 +9,17 @@
   function wheel() {
     const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '-100 -100 200 200');
     const add = (p, n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
-    add(svg, 'circle', { r: 99, fill: '#1a0613', stroke: '#ff3fb8', 'stroke-width': 2 });
+    add(svg, 'circle', { r: 99, fill: 'var(--theme-tint-10,#1a0613)', stroke: 'var(--neon)', 'stroke-width': 2 });
     const g = add(svg, 'g', { class: 'rot' }), step = 360 / 37, rad = d => (d - 90) * Math.PI / 180;
     ORDER.forEach((n, i) => {
       const a0 = rad(i * step - step / 2), a1 = rad(i * step + step / 2), R = 92, r = 62;
       const p = (rr, a) => `${(rr * Math.cos(a)).toFixed(2)},${(rr * Math.sin(a)).toFixed(2)}`;
-      add(g, 'path', { d: `M${p(r, a0)} L${p(R, a0)} A${R},${R} 0 0 1 ${p(R, a1)} L${p(r, a1)} A${r},${r} 0 0 0 ${p(r, a0)}Z`, fill: { red: '#c8102e', black: '#070006', green: '#0b7a45' }[colorOf(n)], stroke: '#ff3fb8', 'stroke-width': .5 });
+      add(g, 'path', { d: `M${p(r, a0)} L${p(R, a0)} A${R},${R} 0 0 1 ${p(R, a1)} L${p(r, a1)} A${r},${r} 0 0 0 ${p(r, a0)}Z`, fill: { red: '#c8102e', black: '#070006', green: '#0b7a45' }[colorOf(n)], stroke: 'var(--neon)', 'stroke-width': .5 });
       const t = add(g, 'text', { x: 0, y: -77, 'text-anchor': 'middle', 'dominant-baseline': 'middle', fill: '#fff', 'font-size': 7.4, 'font-weight': 700, transform: `rotate(${i * step})` });
       t.textContent = n;
     });
-    add(g, 'circle', { r: 56, fill: '#12040f', stroke: '#ff3fb8', 'stroke-width': 1.5 });
-    add(g, 'circle', { r: 30, fill: '#3a0a2a', stroke: '#ff3fb8', 'stroke-width': 1 });
+    add(g, 'circle', { r: 56, fill: 'var(--bg2)', stroke: 'var(--neon)', 'stroke-width': 1.5 });
+    add(g, 'circle', { r: 30, fill: 'var(--theme-tint-20,#3a0a2a)', stroke: 'var(--neon)', 'stroke-width': 1 });
     return { svg, rot: g, step };
   }
 
