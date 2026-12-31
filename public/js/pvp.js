@@ -16,7 +16,8 @@
     const body = C.gameFrame(opt.title, () => { stop(); opt.back(); });
     const box = el('div'); body.append(box);
     let badgeRevision=-1, failedRender=false;
-    let alive = true, timer = 0, last = -1, cur = room, settled = false;
+    let alive = true, timer = 0, last = -1, cur = room, settled = false, acting=false;
+    function lockActions(lock=true){if(!opt.actionLock)return;for(const b of box.querySelectorAll('button')){if(lock){if(!('pvpDisabled' in b.dataset))b.dataset.pvpDisabled=b.disabled?'1':'0';b.disabled=true;}else if('pvpDisabled' in b.dataset){b.disabled=b.dataset.pvpDisabled==='1';delete b.dataset.pvpDisabled;}}}
     const stop = () => { alive = false; clearTimeout(timer); };
     C.setCleanup(stop);
 
@@ -33,15 +34,18 @@
       cur = r;
       if (failedRender || r.seq !== last || badgeRevision!==C.rankEmojiRev) {
         box.innerHTML = '';
-        try { opt.render(box,r,act); last=r.seq;badgeRevision=C.rankEmojiRev;failedRender=false; }
+        try { opt.render(box,r,act); last=r.seq;badgeRevision=C.rankEmojiRev;failedRender=false;if(acting)lockActions(); }
         catch(e){ last=r.seq;failedRender=true;box.innerHTML=''; box.append(el('div','empty','게임 화면을 다시 불러오는 중이에요.'),el('button','btn ghost','다시 표시하기',()=>apply(cur)));console.error('게임 화면 렌더링 오류',e); }
       }
       const t = box.querySelector('.tm'); if (t) t.textContent = `${Math.ceil(r.wait_ms / 1000)}초`;
       if (r.status === 'done' || r.status === 'cancel') finishUp(r);
     }
     async function act(name, extra) {
+      if(!alive||(opt.actionLock&&acting))return;
+      if(opt.actionLock){acting=true;lockActions();}
       try { const x = await C.api({ do: name, id: cur.id, ...extra }); apply(x.room); }
-      catch (e) { C.toast(e.message); }
+      catch (e) { if(alive){C.toast(e.message);if(opt.actionLock)try{apply((await C.api({do:'gm_get',id:cur.id})).room);}catch{}} }
+      finally {if(opt.actionLock){await sleep(420);acting=false;if(alive)lockActions(false);}}
     }
     async function poll() {
       if (!alive) return;

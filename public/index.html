@@ -3,25 +3,34 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070006">
+<meta name="theme-color" content="#100c0e">
 <title>괴담 카지노</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nanum+Brush+Script&family=East+Sea+Dokdo&family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/app.css?v=curse4">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css?v=noir1">
+<link rel="stylesheet" href="/css/noir.css?v=noir1">
 </head>
 <body>
 <div id="app">
 
   <!-- 로그인 -->
   <section id="login" hidden>
-    <form class="pic" id="loginForm" autocomplete="off">
-      <img src="/img/login.jpg" alt="괴담 카지노" draggable="false">
-      <input id="lname" maxlength="12" placeholder="12자까지" autocomplete="username" aria-label="이름">
-      <input id="lpw" type="password" maxlength="100" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호">
-      <button id="lgo" type="submit" aria-label="입장 · 가입 신청"></button>
-      <button id="lforgot" type="button" aria-label="비밀번호를 잊었어요"></button>
-      <div class="msg" id="lmsg"></div>
+    <form class="pic noir-login" id="loginForm" autocomplete="off">
+      <div class="login-brand">
+        <div class="brand-seal" aria-hidden="true"><span>♠</span></div>
+        <h1>괴담 카지노</h1>
+      </div>
+      <div class="login-fields">
+        <label for="lname">이름</label>
+        <input id="lname" maxlength="12" placeholder="이름 (최대 12자)" autocomplete="username" aria-label="이름">
+        <label for="lpw">비밀번호</label>
+        <input id="lpw" type="password" maxlength="100" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호">
+        <button id="lgo" type="submit" class="btn" aria-label="입장 · 가입 신청">입장 · 가입 신청</button>
+        <button id="lforgot" type="button" aria-label="비밀번호를 잊었어요">비밀번호를 잊었어요</button>
+        <div class="msg" id="lmsg" role="status"></div>
+      </div>
+      <p class="login-help">처음 방문했다면 이름과 비밀번호로 가입을 신청하세요. 마스터 승인 후 입장할 수 있어요.</p>
     </form>
   </section>
 
@@ -30,7 +39,7 @@
     <header id="top">
       <div class="bulbs"></div>
       <div class="row">
-        <div class="who">☆ <b id="whoName"></b></div>
+        <div class="who"><span class="top-mark" aria-hidden="true">♠</span><b id="whoName"></b></div>
         <div id="chips"><i></i><span id="chipNum">0</span></div>
         <button class="iconbtn" id="mute" aria-label="소리">🔊</button>
         <button class="iconbtn" id="logout" aria-label="로그아웃">⎋</button>
@@ -65,24 +74,24 @@
   <div id="tacts"><button id="tnew">새 묶음</button><button id="tback">손으로</button><button id="tsort">정렬</button><button id="tundo">되돌리기</button><button id="tplay">내려놓기</button><button id="tdraw">패 가져오기</button></div>
 </div>
 
-<script src="/js/core.js?v=curse4"></script>
-<script src="/js/slots.js?v=curse4"></script>
-<script src="/js/oddeven.js?v=curse4"></script>
-<script src="/js/horse.js?v=curse4"></script>
-<script src="/js/curse.js?v=curse4"></script>
-<script src="/js/pvp.js?v=curse4"></script>
-<script src="/js/bjpvp.js?v=curse4"></script>
-<script src="/js/blackjack.js?v=curse4"></script>
-<script src="/js/seotda.js?v=curse4"></script>
-<script src="/js/roulette.js?v=curse4"></script>
-<script src="/js/russian.js?v=curse4"></script>
-<script src="/js/rooms.js?v=curse4"></script>
-<script src="/js/yahtzee.js?v=curse4"></script>
-<script src="/js/rummy.js?v=curse4"></script>
-<script src="/js/board.js?v=curse4"></script>
-<script src="/js/master.js?v=curse4"></script>
-<script src="/js/shop.js?v=curse4"></script>
-<script src="/js/loan.js?v=curse4"></script>
-<script src="/js/main.js?v=curse4"></script>
+<script src="/js/core.js?v=noir1"></script>
+<script src="/js/slots.js?v=noir1"></script>
+<script src="/js/oddeven.js?v=noir1"></script>
+<script src="/js/horse.js?v=noir1"></script>
+<script src="/js/curse.js?v=noir1"></script>
+<script src="/js/pvp.js?v=noir1"></script>
+<script src="/js/bjpvp.js?v=noir1"></script>
+<script src="/js/blackjack.js?v=noir1"></script>
+<script src="/js/seotda.js?v=noir1"></script>
+<script src="/js/roulette.js?v=noir1"></script>
+<script src="/js/russian.js?v=noir1"></script>
+<script src="/js/rooms.js?v=noir1"></script>
+<script src="/js/yahtzee.js?v=noir1"></script>
+<script src="/js/rummy.js?v=noir1"></script>
+<script src="/js/board.js?v=noir1"></script>
+<script src="/js/master.js?v=noir1"></script>
+<script src="/js/shop.js?v=noir1"></script>
+<script src="/js/loan.js?v=noir1"></script>
+<script src="/js/main.js?v=noir1"></script>
 </body>
 </html>

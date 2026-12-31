@@ -1,6 +1,7 @@
 // 블랙잭 유저 대결: 딜러 없이, 21에 가장 가까운 사람이 판돈을 모두 가져가요
 (() => {
   C.bjPvp = (room, back) => C.pvpRoom(room, {
+    actionLock:true,
     title: '블랙잭 · 유저 대결', back,
     render(box, r, act) {
       const felt = el('div', 'felt bj-pvp-felt'); box.append(felt);
@@ -19,7 +20,7 @@
         const tm = el('div', 'note'); tm.append('남은 시간 ', el('b', 'tm', '')); box.append(tm);
         if (r.turn === r.me) {
           const row = el('div', 'rowbtn');
-          row.append(el('button', 'btn', '히트', () => { C.sfx('card'); act('gm_hit'); }), el('button', 'btn ghost', '스탠드', () => act('gm_stand')));
+          row.append(el('button', 'btn', '히트', () => { C.sfx('card'); act('gm_hit',{seq:r.seq}); }), el('button', 'btn ghost', '스탠드', () => act('gm_stand',{seq:r.seq})));
           box.append(row);
         }
       } else box.append(C.pvpResult(r));

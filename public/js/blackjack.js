@@ -4,9 +4,12 @@
 
   function dealer(back) {
     const body = C.gameFrame('블랙잭', back);
-    let alive = true, busy = false;
+    let alive = true, busy = true, generation=0, startRequest=null;
+    const unlocked=()=>alive&&!busy;
     C.setCleanup(() => { alive = false; });
 
+    const quota=el('p','note','딜러전 · 하루 20회 (자정 초기화)');body.append(quota);
+    const updateQuota=q=>{if(q)quota.textContent=q.unlimited?'딜러전 · 무제한권 이용 중':`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음 · 자정 초기화`;};
     const felt = el('div', 'felt bj-dealer-felt'); body.append(felt);
     const dealer = el('div', 'hand'), player = el('div', 'hand');
     const msg = el('div', 'bigmsg', ''); const ctl = el('div');
@@ -23,29 +26,37 @@
       draw(player, `나 · 배팅 ${won(v.bet)}${v.doubled ? ' (더블)' : ''}`, v.player, v.pv);
     };
 
+    function lock(disabled=true) {
+      for(const b of ctl.querySelectorAll('button')){if(disabled){if(!('bjDisabled' in b.dataset))b.dataset.bjDisabled=b.disabled?'1':'0';b.disabled=true;}else if('bjDisabled' in b.dataset){b.disabled=b.dataset.bjDisabled==='1';delete b.dataset.bjDisabled;}}
+    }
+    async function ready(){await sleep(420);if(alive){busy=false;lock(false);}}
     function betScreen(note) {
+      generation++;startRequest=null;
       dealer.innerHTML = ''; player.innerHTML = ''; ctl.innerHTML = '';
       msg.className = 'bigmsg'; msg.textContent = note || '배팅하고 카드를 받아 보세요';
       const panel = el('div', 'panel'); ctl.append(panel);
-      C.betInput(panel, { goText: '카드 받기', onGo: deal });
+      const screen=generation;C.betInput(panel, { goText: '카드 받기', onGo: n=>{if(screen===generation)deal(n);} });
       panel.append(el('p', 'note', '딜러는 16 이하면 계속 뽑고 17 이상에서 멈춰요.\n일반 승리와 블랙잭 모두 원금 포함 2배를 지급해요. 더블다운은 추가 배팅을 포함한 총 배팅금의 2배를 지급해요.'));
     }
     async function deal(n) {
-      if (busy) return; busy = true;
-      try { C.sfx('card'); const v = await C.api({ do: 'bj_start', bet: n }); play(v); }
-      catch (e) { C.toast(e.message); }
-      busy = false;
+      if (!unlocked()) return; busy = true;lock();
+      startRequest??=newId();
+      try { C.sfx('card'); const v = await C.api({ do: 'bj_start', bet: n, request:startRequest }); if(alive){play(v);lock();} }
+      catch (e) { if(alive){C.toast(e.message);await sync();} }
+      finally { await ready(); }
     }
     function play(v) {
       if (!alive) return;
-      render(v); ctl.innerHTML = '';
+      const screen=++generation;
+      updateQuota(v.dealerQuota);render(v); ctl.innerHTML = '';
       if (v.final) return finish(v);
       msg.className = 'bigmsg'; msg.textContent = `${v.pv}점 — 어떻게 할까요?`;
       const row = el('div', 'rowbtn');
       const act = async name => {
-        if (busy) return; busy = true; C.sfx('card');
-        try { const r = await C.api({ do: name }); busy = false; play(r); }
-        catch (e) { busy = false; C.toast(e.message); }
+        if (!unlocked()||screen!==generation) return; busy = true;lock();C.sfx('card');
+        try { const r = await C.api({ do: name, roundId:v.roundId, version:v.version });if(alive){play(r);lock();} }
+        catch (e) { if(alive){C.toast(e.message);await sync();} }
+        finally {await ready();}
       };
       row.append(el('button', 'btn', '히트', () => act('bj_hit')), el('button', 'btn ghost', '스탠드', () => act('bj_stand')));
       ctl.append(row);
@@ -57,11 +68,14 @@
       msg.textContent = `${TEXT[v.result]}\n${win ? `${won(v.payout)} 지급 (${v.boosted?'이벤트 적용':'2배'})\n순이익 +${won(v.net)}` : v.result === 'push' ? `${won(v.payout)} 반환 · 순손익 0칩` : `−${won(Math.abs(v.net ?? -v.bet))}`}`;
       C.sfx(win ? 'win' : v.result === 'push' ? 'chip' : 'lose'); if (v.result === 'blackjack') C.confetti();
       ctl.innerHTML = '';
-      ctl.append(el('button', 'btn', '한 판 더', () => betScreen()), el('button', 'btn ghost', '뒤로', back));
+      const screen=generation;ctl.append(el('button','btn','한 판 더',()=>{if(unlocked()&&screen===generation)betScreen();}), el('button', 'btn ghost', '뒤로', back));
     }
 
-    betScreen();
-    C.api({ do: 'bj_state' }).then(r => { if (r.active && alive) play(r.active); }).catch(() => {}); // 하던 판이 있으면 이어서
+    async function sync(){
+      try {const r=await C.api({do:'bj_state'});if(!alive)return;updateQuota(r.dealerQuota);if(r.active){play(r.active);lock();}else if(startRequest===null){betScreen();lock();}else if(ctl.querySelector('.bet')){lock();}else{betScreen();lock();}}
+      catch(e){if(alive)C.toast(e.message);}
+    }
+    betScreen();lock();sync().finally(ready); // 조회가 끝나기 전에 중복 시작하지 않음
   }
   function open(duel = false) {
     const body = C.gameFrame('블랙잭');
@@ -72,7 +86,7 @@
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';
       const p = el('div', 'panel'); p.append(el('p', 'note', '딜러와 겨루거나, 다른 유저와 21에 더 가까운 쪽이 판돈을 가져가는 대결을 할 수 있어요.')); body.append(p);
-      body.append(el('button', 'btn red', '딜러와 하기 · 승리 2배', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인)', lobby));
+      body.append(el('button', 'btn red', '딜러와 하기 · 하루 20회', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인) · 무제한', lobby));
     }
     function lobby(notice) {
       body.innerHTML = '';

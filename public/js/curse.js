@@ -34,7 +34,7 @@
     panel.append(list);if(onToggle)panel.addEventListener?.('toggle',()=>onToggle(panel.open));return panel;
   }
   function open(){
-    const body=C.gameFrame('저주탄 룰렛');
+    const body=C.gameFrame('저주탄 룰렛');body.className+=' curse-gothic';
     const hero=el('div','hero curse-lobby-hero');hero.append(el('b',null,'저주탄 룰렛'),el('p',null,'유저 2~3인 · 전략 대결 · 생명력 3칸'));
     body.append(hero,catalog(true),rulePanel());
     const inner=el('div');body.append(inner);
@@ -47,6 +47,7 @@
     const back=()=>{C.cleanup?.();C.setCleanup(null);open();};
     C.pvpRoom(room,{title:'저주탄 룰렛 · 유저 대결',back,
       render(box,r,act){
+        box.className='curse-gothic';
         const c=r.curse;if(!c){box.append(el('div','empty','대결 준비 중…'));return;}
         const inPlay=r.status==='play',mine=r.turn===r.me&&!r.out.includes(r.me)&&inPlay;
         const opponents=r.players.filter(p=>p!==r.me);
@@ -81,7 +82,7 @@
         const heading=el('div','curse-heading',inPlay?(mine?'내 차례예요':`${C.displayName(r.turn)} 님 차례`):'대결 종료');
         const meta=el('div','curse-table-meta');meta.append(el('span',null,`판돈 ${won(r.pot)}`),el('span',null,`내 배팅 ${won(r.bet)}`));
         if(inPlay){const tm=el('span','curse-time');tm.append('⏱ ',el('b','tm',''));meta.append(tm);}
-        arena.append(heading,meta);
+        arena.append(meta);
         const roster=el('div','curse-roster curse-opponents');for(const p of opponents)roster.append(seat(p));arena.append(roster);
         const last=c.last,shown=last&&['hit','blocked','blank'].includes(last.type);
         const core=el('div','curse-core'+(shown?' '+last.type:''));
@@ -103,7 +104,7 @@
         }
         const outcome=el('div','curse-outcome',shown?(last.type==='hit'?'저주탄 · 체력 −1':last.type==='blocked'?'방벽 발동 · 피해 없음':'공포탄 · 피해 없음'):'저주탄 룰렛');
         core.append(stage,outcome);
-        const count=el('div','curse-count');count.append(el('span','curse-red',`✦ 저주탄 ${c.curseLeft}개`),el('span','curse-blank',`◇ 공포탄 ${c.blankLeft}개`),el('span',null,`${c.round}차 충전`));core.append(count);arena.append(core);
+        const count=el('div','curse-count');count.append(el('span','curse-red',`✦ 저주탄 ${c.curseLeft}개`),el('span','curse-blank',`◇ 공포탄 ${c.blankLeft}개`),el('span',null,`${c.round}차 충전`));core.append(count);arena.append(core,heading);
         arena.append(seat(r.me));
         if(inPlay){
           if(c.peek!==null&&c.peek!==undefined&&mine){

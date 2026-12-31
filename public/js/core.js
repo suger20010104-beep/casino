@@ -41,6 +41,7 @@ C.api = async (rawBody, retry = true) => {
   if (j.status === 401) { C.logout('다시 로그인해 주세요.'); throw Object.assign(new Error('다시 로그인해 주세요.'), { status: 401 }); }
   if (j.status >= 400 || j.error) throw Object.assign(new Error(j.error || '오류가 났어요.'), { status: j.status });
   if (typeof j.chips === 'number' && !defer) C.setChips(j.chips);
+  if(j.casinoHours){C.state.casinoHours=j.casinoHours;C.state.casinoHoursAt=performance.now();C.updateHours?.();}
   if(j.rankEmoji) C.applyRankEmoji(j.rankEmoji);
   if(C.onLoanState && j.loanStatus) C.onLoanState(j.loanStatus);
   if (C.onItemState && (j.preferences || j.effects || j.duels)) C.onItemState(j);

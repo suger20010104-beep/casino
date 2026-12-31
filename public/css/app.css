@@ -868,3 +868,62 @@ h2.title,.hero b{-webkit-text-stroke:.6px currentColor}
 
 .curse-actions .curse-self-pass{background:var(--panel2);border-color:var(--gold2);color:var(--cream);box-shadow:inset 0 0 8px rgba(var(--user-accent-rgb,255,63,184),.12)}
 .curse-self-hint{font-size:11px;margin:4px 0 6px;text-align:center}
+
+/* 저주탄 룰렛: 01의 각진 테이블 + 03의 크림슨 고딕. 회원 RGB 설정은 우선 유지. */
+html:not(.personal-theme) #app:has(.curse-gothic){
+  --user-bg:#0d090b;--user-text:#f2e5df;--user-accent:#a5484c;--user-accent-rgb:165,72,76;
+  --theme-tint-10:#1b1013;--theme-tint-20:#30171b;--theme-tint-35:#4e2229;
+  --bg:#0d090b;--bg2:#170c10;--panel:#180e12;--panel2:#261418;
+  --gold:#a5484c;--gold2:#f2e5df;--gold3:#76373a;--cream:#f2e5df;--mute:#c9a8a8;--neon:#ba565c;
+  --felt:#39161d;--felt2:#190b0e;--wine:#431b23;--glow:0 0 9px #b43b4a33;
+  background:radial-gradient(ellipse at 50% 0,#2a1218 0,#0d090b 58%);color:var(--cream);
+  box-shadow:0 0 0 1px #3b2327,0 0 40px #0009;
+}
+#app:has(.curse-gothic) #top,#app:has(.curse-gothic) #tabs{box-shadow:0 2px 12px #0008;border-color:var(--gold3)}
+#app:has(.curse-gothic) .bulbs{height:4px;background:linear-gradient(90deg,transparent,var(--gold3),transparent);animation:none}
+#app:has(.curse-gothic) #chips,#app:has(.curse-gothic) .iconbtn{box-shadow:none;text-shadow:none;border:1px solid var(--gold3)}
+#app:has(.curse-gothic) #tabs button.on{text-shadow:none;box-shadow:inset 0 2px 0 var(--gold)}
+#app:has(.curse-gothic) .gbar h3{font-size:clamp(17px,5.1cqw,25px);font-weight:800;letter-spacing:-.025em;text-shadow:none}
+#app:has(.curse-gothic) .gbar .back{border-radius:5px;background:var(--panel)}
+.curse-gothic .hero,.curse-gothic .panel{border-radius:6px;box-shadow:inset 0 0 0 2px var(--bg),0 5px 15px #0005;border-color:var(--gold3)!important;background:linear-gradient(155deg,var(--panel2),var(--bg));}
+.curse-gothic .hero b,.curse-gothic h2.title{font-family:var(--serif);font-weight:800;-webkit-text-stroke:0;text-shadow:none;font-size:clamp(18px,6cqw,29px)}
+.curse-gothic .btn:not(.red):not(.ghost){text-shadow:none;box-shadow:inset 0 1px 0 #ffffff10,0 3px 7px #0007;border:1px solid var(--gold3);border-radius:5px;background:linear-gradient(165deg,var(--panel2),var(--bg))}
+.curse-gothic .btn.ghost{border-radius:5px;box-shadow:none;text-shadow:none;color:var(--gold2);border-color:var(--gold3)}
+.curse-gothic .curse-arena{border:1px solid var(--gold3);border-radius:8px;padding:10px;background:radial-gradient(ellipse at 50% 35%,var(--panel2),var(--bg) 73%);box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4px var(--gold3),0 7px 20px #0008}
+.curse-gothic .curse-table-meta{font-size:11px;gap:5px 12px;padding:3px 2px 5px;margin:0 0 7px;border-bottom:1px solid var(--gold3)}
+.curse-gothic .curse-heading{position:relative;display:block;margin:7px 0 10px;padding:7px 12px;text-align:center;font-family:var(--serif);font-size:clamp(15px,4.7cqw,22px);letter-spacing:.02em;background:linear-gradient(90deg,var(--bg),var(--panel2),var(--bg));border:1px solid var(--gold3);clip-path:polygon(4% 0,96% 0,100% 50%,96% 100%,4% 100%,0 50%)}
+.curse-gothic .curse-person{border-radius:4px;background:linear-gradient(165deg,var(--panel2),var(--bg));border-color:var(--gold3);box-shadow:inset 0 0 0 2px var(--bg)}
+.curse-gothic .curse-person.turn{border-color:var(--gold);box-shadow:inset 0 0 0 2px var(--bg),0 0 10px rgba(var(--user-accent-rgb,165,72,76),.35)}
+.curse-gothic .curse-person.me{border-radius:4px}
+.curse-gothic .curse-hp span.full{color:#dc5b65;text-shadow:0 1px 2px #000}
+.curse-gothic .curse-core{gap:5px;padding:9px 0 0}
+.curse-gothic .curse-table-stage{
+  width:100%;max-width:420px;height:clamp(138px,43cqw,207px);isolation:isolate;overflow:hidden;
+  clip-path:polygon(12% 0,88% 0,100% 23%,100% 77%,88% 100%,12% 100%,0 77%,0 23%);
+  border-radius:0;background:linear-gradient(155deg,var(--gold),var(--bg) 16%,var(--gold3) 29%,var(--bg) 53%,var(--gold3) 75%,var(--gold) 100%);
+  filter:drop-shadow(0 7px 5px #000b);
+}
+.curse-gothic .curse-table-stage:before,.curse-gothic .curse-table-stage:after{
+  opacity:1;position:absolute;content:"";border:0;inset:3px;z-index:-1;border-radius:0;
+  clip-path:polygon(12% 0,88% 0,100% 23%,100% 77%,88% 100%,12% 100%,0 77%,0 23%);
+  background:linear-gradient(150deg,var(--bg),var(--gold3) 40%,var(--bg) 70%,var(--gold3));
+}
+.curse-gothic .curse-table-stage:after{inset:9px;background:
+  repeating-linear-gradient(45deg,transparent 0 15px,#00000020 15px 16px),
+  repeating-linear-gradient(-45deg,transparent 0 15px,#00000020 15px 16px),
+  radial-gradient(ellipse at center,var(--felt) 0,var(--felt2) 90%);
+  box-shadow:inset 0 0 25px #000a;
+}
+.curse-gothic .curse-gun-pivot{width:clamp(112px,39cqw,169px)}
+.curse-gothic .curse-turn-arrow{bottom:8px;border-radius:4px;background:var(--bg);font-size:10px;border-color:var(--gold3)}
+.curse-gothic .curse-count{border:1px solid var(--gold3);border-radius:4px;background:var(--bg);padding:5px 6px;width:100%;font-size:clamp(10px,3.1cqw,13px)}
+.curse-gothic .curse-outcome{font-size:12px}
+.curse-gothic .curse-item,.curse-gothic .curse-card-empty{border-radius:4px;min-height:116px;background:linear-gradient(155deg,var(--panel2),var(--bg));box-shadow:inset 0 0 0 2px var(--bg),0 3px 8px #0007}
+.curse-gothic .curse-card-art{height:clamp(42px,13cqw,63px);border-radius:3px;border-color:var(--gold3);background:radial-gradient(ellipse,#68343d45,transparent 75%),var(--bg)}
+.curse-gothic .curse-card-art:before{border-radius:3px;transform:rotate(45deg);inset:12px;opacity:.5}
+.curse-gothic .curse-card-sigil{text-shadow:0 2px 8px #000}
+.curse-gothic .curse-item:enabled:hover{border-color:var(--gold2);box-shadow:0 0 10px rgba(var(--user-accent-rgb,165,72,76),.35)}
+.curse-gothic .curse-actions{padding:9px}
+html:not(.personal-theme) .curse-gothic .curse-actions .curse-attack{background:linear-gradient(145deg,#4d2128,#230f14);border-color:#a75056}
+html:not(.personal-theme) .curse-gothic .curse-actions .curse-self-pass{background:linear-gradient(145deg,#24171a,#120c0e);border-color:#8b5b5c}
+@media(max-width:350px){.curse-gothic .curse-arena{padding:8px}.curse-gothic .curse-table-stage{height:136px}.curse-gothic .curse-item{min-height:110px}}

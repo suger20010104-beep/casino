@@ -8,11 +8,11 @@
     font:['✒️','글꼴 변경권','20가지 한글 글꼴 중 하나 선택'],
     hide:['🔒','내 랭킹 숨기기','48시간 동안 모든 회원에게 내 순위·이름 비공개 (마스터 제외)'],
     duel:['⚔️','1대1 야차권','상대 및 게임 선택 · 거절 불가 · 각 200칩 · 승리 총 800칩'],
-    unlimited:['∞','게임 횟수 무제한권','24시간 동안 게임의 일일 횟수 제한 해제'],
+    unlimited:['∞','게임 횟수 무제한권','24시간 동안 게임 횟수 및 영업시간 제한 해제'],
     boost:['✦','2배 이벤트권','24시간 동안 승리 지급 2배 · 손실 절반 (야차 제외)'],
     rankcolor:['🌈','이름 색상 변경권','랭킹에 표시되는 내 이름의 RGB 색상 변경']
   };
-  const DEFAULT={text:'#ffeaf6',background:'#050004',accent:'#ff3fb8'};
+  const DEFAULT={text:'#f1e9e3',background:'#100c0e',accent:'#b94752'};
   const keys=Object.keys(INFO);
   const root=document.documentElement;
   function fontLink(index) {
