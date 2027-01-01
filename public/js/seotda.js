@@ -103,7 +103,7 @@
       body.innerHTML = '';
       let busy = false;
       const quota=el('p','note','딜러전 · 하루 20회 (자정 초기화)');body.append(quota);
-      const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''} · 자정 초기화`;};
+      const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''}${q.extra?' · 추가권 +'+q.extra+'회':''} · 자정 초기화`;};
       const felt = el('div', 'felt sd-dealer-felt'), dl = el('div', 'prow'), pl = el('div', 'prow me'), msg = el('div', 'bigmsg', ''), ctl = el('div');
       body.append(felt, ctl, guide()); felt.append(dl, msg, pl);
       const show = (row, name, cards, label, hw) => { row.innerHTML = ''; const lab = el('div', 'lab'); lab.append(el('span', null, name), el('b', null, label || '')); const c = el('div', 'cards'); cards.forEach(x => c.append(C.hwatu(x))); row.append(lab, c); };

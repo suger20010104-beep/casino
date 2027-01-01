@@ -99,8 +99,8 @@
   const resultNames={win:'승리',lose:'패배',tie:'무승부',push:'무승부',blackjack:'블랙잭',bust:'버스트',die:'기권',forfeit:'중단',cancel:'취소'};
   const logDate=ms=>new Date(ms).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
   // Refresh only the log content; stable filters and the enclosing member list stay unchanged.
-  function liveLog(holder,load,render,{auto=true}={}){
-    let alive=true,timer=0,busy=false,signature=null;
+  function liveLog(holder,load,render,{auto=true,onReset=null}={}){
+    let alive=true,timer=0,busy=false,signature=null,dayStart=null,resetLocal=null;
     const controls=el('div','m-log-controls m-live-controls'),status=el('span','note','불러오는 중…'),list=el('div','m-live-content');
     const refresh=el('button','btn small ghost','로그 새로고침',()=>update());
     controls.append(refresh,status);holder.append(controls,list);
@@ -109,22 +109,31 @@
     async function update(){
       if(!alive||busy)return;
       if(!holder.isConnected||holder.hidden){stop();return;}
-      clearTimeout(timer);busy=true;refresh.disabled=true;status.textContent='갱신 중…';
+      clearTimeout(timer);
+      if(resetLocal!==null&&Date.now()>=resetLocal){
+        list.replaceChildren(el('div','empty','새로운 하루의 로그를 불러오는 중…'));signature=null;resetLocal=null;
+        if(onReset){stop();onReset();return;}
+      }
+      busy=true;refresh.disabled=true;status.textContent='갱신 중…';
       try{
         const data=await load();
         if(!alive||!holder.isConnected||holder.hidden){stop();return;}
-        const next=JSON.stringify(auto?{...data,now:undefined}:data);
+        if(Number.isFinite(data.dayStart)&&Number.isFinite(data.nextResetAt)&&Number.isFinite(data.now)){
+          if(dayStart!==null&&dayStart!==data.dayStart&&onReset){stop();onReset();return;}
+          dayStart=data.dayStart;resetLocal=Date.now()+Math.max(0,data.nextResetAt-data.now);
+        }
+        const next=JSON.stringify({...data,now:undefined});
         if(next!==signature){render(list,data);signature=next;}
         const time=new Date().toLocaleTimeString('ko-KR',{hour12:false,timeZone:'Asia/Seoul'});
         status.textContent=(auto?'자동 갱신 5초 · ':'')+'최근 '+time;
       }catch(e){if(alive){status.textContent='갱신 실패 · '+e.message;if(signature===null)list.replaceChildren(el('div','empty',e.message));}}
-      finally{busy=false;refresh.disabled=false;if(alive&&auto)timer=setTimeout(update,5000);}
+      finally{busy=false;refresh.disabled=false;if(alive){const until=resetLocal===null?Infinity:Math.max(0,resetLocal-Date.now());const delay=auto?Math.min(5000,until):until;if(Number.isFinite(delay))timer=setTimeout(update,Math.max(10,delay));}}
     }
     update();return stop;
   }
   function memberGameLog(panel,name,page=0,game='',scope='solo'){
     panel.stopLog?.();panel.innerHTML='';
-    panel.append(el('h3',null,'게임별 수익 로그'));
+    panel.append(el('h3',null,'오늘의 게임별 수익 로그'),el('p','note','한국 시간 매일 00:00 초기화'));
     const modes=el('div','mtabs');for(const [k,label] of [['solo','혼자 / 딜러전'],['pvp','유저 대결'],['all','전체']])modes.append(el('button',scope===k?'on':'',label,()=>memberGameLog(panel,name,0,game,k)));panel.append(modes);
     const filters=el('div','m-log-controls'),filter=el('select');
     for(const [value,label] of [['','전체 게임'],...Object.entries(gameNames)]){const o=el('option',null,label);o.value=value;filter.append(o);}
@@ -132,7 +141,7 @@
     panel.stopLog=liveLog(panel,()=>call({do:'master_game_log',to:name,page,game,scope}),(list,r)=>{
       list.innerHTML='';
       const total=r.summary.reduce((a,g)=>({plays:a.plays+g.plays,won:a.won+g.won,lost:a.lost+g.lost,net:a.net+g.net}),{plays:0,won:0,lost:0,net:0});
-      list.append(el('b',null,`완료 ${total.plays}회 · 순손익 ${signed(total.net)}`),
+      list.append(el('b',null,`오늘 완료 ${total.plays}회 · 순손익 ${signed(total.net)}`),
         el('div','sub',`획득 +${won(total.won)} · 손실 -${won(total.lost)}`));
       for(const g of r.summary){
         const item=el('div','m-log-summary');
@@ -145,9 +154,9 @@
         if(g.opponents?.length)item.append(el('div','sub','상대: '+g.opponents.join(', ')));
         item.append(el('div','sub',`배팅 ${won(g.bet)} · ${g.payout==null?'정산 대기': '지급 '+won(g.payout)+' · 순손익 '+signed(g.net)}`));list.append(item);
       }
-      if(!r.logs.length)list.append(el('div','empty','저장된 게임 기록이 없어요.'));
+      if(!r.logs.length)list.append(el('div','empty','오늘의 게임 기록이 없어요.'));
       const nav=el('div','m-log-controls'),prev=el('button','btn small ghost','이전',()=>memberGameLog(panel,name,page-1,game,scope)),next=el('button','btn small ghost','다음',()=>memberGameLog(panel,name,page+1,game,scope));prev.disabled=page===0;next.disabled=!r.more;nav.append(prev,el('span','note',`${page+1}쪽`),next);list.append(nav);
-    },{auto:page===0});
+    },{auto:page===0,onReset:page>0?()=>memberGameLog(panel,name,0,game,scope):null});
   }
 
   async function liveRank(box,redraw){
@@ -174,7 +183,7 @@
     const hero = el('div', 'hero');
     hero.append(el('b', null, '주간 랭킹 보상'), el('p', null, '매주 일요일 오후 6시 확정 · 1등 자동 기록'),
       el('p', null, `다음 공개: ${format(r.opensAt)}`));
-    box.append(hero, el('p', 'note', '1등에게 상점의 7개 아이템 중 하나가 무작위로 자동 지급돼요.'));
+    box.append(hero, el('p', 'note', '1등에게 보상 대상 8개 아이템 중 하나가 무작위로 자동 지급돼요.'));
     box.append(el('button', 'btn small ghost', '새로고침', redraw));
     if (!r.weeks.length) { box.append(el('div', 'empty', '아직 확정된 주간 랭킹이 없어요.')); return; }
     for (const week of r.weeks) {
@@ -212,14 +221,14 @@
   }
 
   function log(box) {
-    box.append(el('h3',null,'로그'));
+    box.append(el('h3',null,'오늘의 로그'),el('p','note','한국 시간 매일 00:00 초기화'));
     const tabs=el('div','mtabs'),holder=el('div');box.append(tabs,holder);let stop;
     const show=scope=>{stop?.();tabs.innerHTML='';holder.innerHTML='';
     for(const [k,label] of [['activity','일반 활동'],['pvp','유저 대결']])tabs.append(el('button',scope===k?'on':'',label,()=>show(k)));
     holder.append(el('p','note',scope==='pvp'?'유저 대결 · 야차 · 최신순':'가입·아이템 지급 등 활동 · 최신순'));
     stop=liveLog(holder,()=>call({do:'master_activity',scope}),(list,r)=>{
       list.innerHTML='';
-      if (!r.logs.length) return list.append(el('div', 'empty', '기록이 없어요.'));
+      if (!r.logs.length) return list.append(el('div', 'empty', '오늘의 기록이 없어요.'));
       for (const l of r.logs) {
         const row = el('div', 'mlog');
         if(l.type==='game'){

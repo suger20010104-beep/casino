@@ -38,7 +38,7 @@ const captureRankingSQL = `INSERT OR IGNORE INTO ranking_weeks (cutoff)
   ) SELECT cutoff FROM due WHERE cutoff <= ${rankCutoffSQL}`;
 const ITEMS = {
   theme: { name:'테마 변경권', price:300 }, font: {name:'글꼴 변경권',price:300}, hide: {name:'내 랭킹 숨기기',price:100,hours:48},
-  duel: {name:'1대1 야차권',price:500}, unlimited:{name:'24시간 카지노 이용권',price:500,hours:24}, boost:{name:'2배 이벤트권',price:300,hours:24}, rankcolor:{name:'이름 색상 변경권',price:200}, contract:{name:'노예 계약서',price:300}, invitation:{name:'게임 신청서',price:1}
+  duel: {name:'1대1 야차권',price:500}, unlimited:{name:'24시간 카지노 이용권',price:500,hours:24}, boost:{name:'2배 이벤트권',price:300,hours:24}, rankcolor:{name:'이름 색상 변경권',price:200}, contract:{name:'노예 계약서',price:300}, invitation:{name:'게임 신청서',price:1}, cardextra:{name:'섯다+블랙잭 횟수 추가권',price:300}
 };
 const ITEM_KEYS = Object.keys(ITEMS).filter(k=>!['contract','invitation'].includes(k));
 const GAME_LABELS={slot:'슬롯머신',bj:'블랙잭',sd:'섯다',rl:'룰렛',rr:'러시안 룰렛',yz:'야추',tile:'루미큐브',odd:'홀짝',horse:'경마',curse:'저주탄 룰렛'};
@@ -141,6 +141,12 @@ async function ensureSchema() {
     db.prepare(`CREATE TRIGGER IF NOT EXISTS history_solo_pay AFTER INSERT ON game_history WHEN NEW.mode IN ('dealer','solo') AND NEW.payout IS NOT NULL BEGIN
       UPDATE wallet SET chips=chips+NEW.payout WHERE uid=NEW.uid;
     END`),
+    db.prepare('CREATE TABLE IF NOT EXISTS slot_rounds (id TEXT PRIMARY KEY,uid TEXT NOT NULL,request TEXT NOT NULL,bet INTEGER NOT NULL,reels TEXT NOT NULL,mult INTEGER NOT NULL,boost INTEGER NOT NULL,payout INTEGER NOT NULL,at INTEGER NOT NULL,UNIQUE(uid,request))'),
+    db.prepare(`CREATE TRIGGER IF NOT EXISTS slot_round_settle AFTER INSERT ON slot_rounds BEGIN
+      UPDATE wallet SET chips=chips-NEW.bet WHERE uid=NEW.uid;
+      INSERT INTO game_history(id,uid,game,mode,bet,payout,result,at,counted)
+      VALUES('slot:'||NEW.id,NEW.uid,'slot','solo',NEW.bet,NEW.payout,CASE WHEN NEW.payout>NEW.bet THEN 'win' WHEN NEW.payout=NEW.bet THEN 'tie' ELSE 'lose' END,NEW.at,1);
+    END`),
     db.prepare("CREATE TABLE IF NOT EXISTS odd_rounds (id TEXT PRIMARY KEY, uid TEXT NOT NULL, request TEXT NOT NULL, bet INTEGER NOT NULL, d1 INTEGER NOT NULL, d2 INTEGER NOT NULL, boost INTEGER NOT NULL, created INTEGER NOT NULL, choice TEXT, payout INTEGER, finished INTEGER, UNIQUE(uid,request))"),
     db.prepare("CREATE UNIQUE INDEX IF NOT EXISTS odd_active ON odd_rounds(uid) WHERE choice IS NULL"),
     db.prepare("CREATE INDEX IF NOT EXISTS odd_owner ON odd_rounds(uid,created DESC)"),
@@ -215,6 +221,14 @@ const reply = (body, status = 200) =>
 const fail = (error, status = 400) => reply({ error }, status);
 const changed = r => (r?.meta?.changes ?? 0) > 0;
 
+// 서버 시각 기준 한국 자정. 활동 기록만 물리적으로 삭제하고 정산/게임 왕 원본은 보존한다.
+const logDayWindow=(now=Date.now())=>{const offset=9*3600e3,day=86400e3,start=Math.floor((now+offset)/day)*day-offset;return {now,dayStart:start,nextResetAt:start+day};};
+const logKeyAt=ms=>'activity/'+String(ms).padStart(13,'0');
+let lastActivityPrune=null;
+async function pruneActivityLogs(){
+  const {dayStart}=logDayWindow();if(lastActivityPrune===dayStart)return;
+  try{await ENV.DB.prepare('DELETE FROM kv WHERE k>=? AND k<?').bind('activity/',logKeyAt(dayStart)).run();lastActivityPrune=dayStart;}catch(e){console.error('daily activity cleanup failed',e);}
+}
 // 관리자 활동 로그 (비밀번호·세션 토큰은 저장하지 않음)
 async function logAct(entry) {
   try {
@@ -345,7 +359,7 @@ async function soloHistory(uid,game,bet,payout,result=gameResult(bet,payout),cur
   ]);
   return changed(logged)&&changed(ended);
 }
-const roomMeta=(s,name,leftEarly=false)=>({game:s.game,mode:s.forced?'duel':'pvp',bet:s.bet,result:leftEarly||s.status==='cancel'?'cancel':s.winners.includes(name)?(s.winners.length>1?'tie':'win'):'lose',at:s.finishedAt??Date.now(),counted:!leftEarly&&s.status==='done'&&s.played===true?1:0});
+const roomMeta=(s,name,leftEarly=false)=>({game:s.game,mode:s.forced?'duel':'pvp',bet:s.bet,result:leftEarly||s.status==='cancel'?'cancel':s.winners.includes(name)?(s.winners.length>1&&s.game!=='horse'?'tie':'win'):'lose',at:s.finishedAt??Date.now(),counted:!leftEarly&&s.status==='done'&&s.played===true?1:0});
 async function logRoomResults(id,s){
   if(!s.finishedAt||!['done','cancel'].includes(s.status))return;
   const db=ENV.DB;
@@ -415,7 +429,7 @@ async function loanAction(q,mine){
 // 원금 반환/패배 시 일부 돌려받는 금액은 보호, 승리 총 지급액과 보상에만 30% 차감.
 const loanReward = async (uid,amount) => amount>0&&await loanOverdue(uid)?Math.floor(amount*7/10):amount;
 const loanWinPayout = async (uid,bet,payout) => payout>bet?loanReward(uid,payout):payout;
-const REQUEST_GAMES=new Set(['bj','sd','rr','yz','curse']);
+const REQUEST_GAMES=new Set(['bj','sd','rr','yz','curse','horse']);
 const REQUEST_DAY=86400000;
 async function requestsOf(uid,now=Date.now()){
   const rows=await ENV.DB.prepare(`SELECT r.id,r.kind,r.status,r.game,r.bet,r.created,r.expires,r.responded,a.name AS sender,b.name AS recipient,
@@ -474,7 +488,7 @@ async function itemView(uid) {
   await syncRanking();
   const rows=await ENV.DB.prepare('SELECT id,kind,source,created FROM item_inventory WHERE uid=? AND used IS NULL ORDER BY created,id').bind(uid).all();
   const effects=await effectsOf(uid);
-  return {items:rows.results??[],catalog:ITEMS,loanStatus:await loanState(uid),effects,casinoHours:casinoSchedule(Date.now(),effects.unlimited),preferences:await preferencesOf(uid),duels:await pendingDuels(uid),requests:await requestsOf(uid),chips:await chipsOf(uid),now:Date.now()};
+  return {items:rows.results??[],catalog:ITEMS,cardExtra:await cardExtraToday(uid),loanStatus:await loanState(uid),effects,casinoHours:casinoSchedule(Date.now(),effects.unlimited),preferences:await preferencesOf(uid),duels:await pendingDuels(uid),requests:await requestsOf(uid),chips:await chipsOf(uid),now:Date.now()};
 }
 async function itemAction(q,me,mine,store,read) {
   const db=ENV.DB, now=Date.now();
@@ -516,7 +530,7 @@ async function itemAction(q,me,mine,store,read) {
     return reply(await itemView(mine));
   }
   if(q.do==='item_duel'){
-    if(kind!=='duel'||['tile','curse'].includes(q.game)||!Object.hasOwn(SIZE,q.game))return fail('야차 요청이 올바르지 않아요.');
+    if(kind!=='duel'||['tile','curse','horse'].includes(q.game)||!Object.hasOwn(SIZE,q.game))return fail('야차 요청이 올바르지 않아요.');
     const target=clean(q.to), other=key(target);
     if(await loanOverdue(mine,now)||await loanOverdue(other,now))return fail(LOAN_BLOCK);
     if(!target||target===me||!await read('user/'+other))return fail('상대 회원을 확인해 주세요.');
@@ -641,17 +655,28 @@ async function usePlay(uid, game, limit) {
   return changed(await ENV.DB.prepare('INSERT INTO plays (uid, day, game, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT(uid, day, game) DO UPDATE SET n = n + 1 WHERE n < ?4').bind(uid, kstDay(), game, limit).run());
 }
 async function playsUsed(uid, game) { return (await ENV.DB.prepare('SELECT n FROM plays WHERE uid = ? AND day = ? AND game = ?').bind(uid, kstDay(), game).first())?.n ?? 0; }
-const CARD_DEALER_LIMIT=20, CARD_DEALER_BONUS=10;
+const CARD_DEALER_LIMIT=20, CARD_DEALER_BONUS=10, SLOT_DAY_LIMIT=100;
+async function cardExtraToday(uid,now=Date.now()){
+  const {dayStart,nextResetAt}=logDayWindow(now);
+  return 10*((await ENV.DB.prepare("SELECT COUNT(*) AS n FROM item_inventory WHERE uid=? AND kind='cardextra' AND used>=? AND used<?").bind(uid,dayStart,nextResetAt).first())?.n??0);
+}
+async function slotQuota(uid,now=Date.now()){
+  const timing=logDayWindow(now),used=(await ENV.DB.prepare("SELECT COUNT(*) AS n FROM game_history WHERE uid=? AND game='slot' AND at>=? AND at<? AND counted=1").bind(uid,timing.dayStart,timing.nextResetAt).first())?.n??0;
+  return {...timing,used,limit:SLOT_DAY_LIMIT,remaining:Math.max(0,SLOT_DAY_LIMIT-used)};
+}
+
 const dealerLimitError=(game,limit)=>fail(`딜러와 하는 ${GAME_LABELS[game]}은 하루 ${limit}회까지 가능해요. 내일 다시 와 주세요!`,429);
 async function dealerQuota(uid,game){
-  const passActive=await hasEffect(uid,'unlimited'),used=await playsUsed(uid,game);
-  const limit=CARD_DEALER_LIMIT+(passActive?CARD_DEALER_BONUS:0);
-  return {unlimited:false,passActive,used,limit,remaining:Math.max(0,limit-used)};
+  const now=Date.now(),day=new Date(now+9*3600e3).toISOString().slice(0,10).replace(/-/g,'');
+  const passActive=!!await ENV.DB.prepare("SELECT 1 AS ok FROM item_effects WHERE uid=? AND kind='unlimited' AND expires>?").bind(uid,now).first(),used=(await ENV.DB.prepare('SELECT n FROM plays WHERE uid=? AND day=? AND game=?').bind(uid,day,game).first())?.n??0;
+  const extra=await cardExtraToday(uid,now);
+  const limit=CARD_DEALER_LIMIT+(passActive?CARD_DEALER_BONUS:0)+extra;
+  return {unlimited:false,passActive,extra,used,limit,remaining:Math.max(0,limit-used)};
 }
 async function dealerStartQuota(uid){
   const now=Date.now(),quotaDay=new Date(now+9*3600e3).toISOString().slice(0,10).replace(/-/g,'');
   const passActive=!!await ENV.DB.prepare("SELECT 1 AS ok FROM item_effects WHERE uid=? AND kind='unlimited' AND expires>?").bind(uid,now).first();
-  return {quotaDay,quotaCount:1,quotaLimit:CARD_DEALER_LIMIT+(passActive?CARD_DEALER_BONUS:0)};
+  return {quotaDay,quotaCount:1,quotaLimit:CARD_DEALER_LIMIT+(passActive?CARD_DEALER_BONUS:0)+await cardExtraToday(uid,now)};
 }
 
 
@@ -660,6 +685,7 @@ const MASTER = '마스터', MASTER_MS = 12 * 3600e3, FAIL_MAX = 20, FAIL_MS = 10
 // ───────── 요청 처리 ─────────
 async function handle(req) {
   await ensureSchema();
+  await pruneActivityLogs();
   const store = getStore(), read = k => store.get(k);
   if (req.method === 'GET') return reply({ ok: true, closed: !!(await read('config/server'))?.closed });
   if (req.method !== 'POST') return fail('허용되지 않는 요청이에요.', 405);
@@ -822,16 +848,17 @@ async function master(q, store, read) {
     const game=Object.hasOwn(GAME_LABELS,q.game)?q.game:'';
     const scope=q.scope==='pvp'?" AND mode IN ('pvp','duel')":q.scope==='solo'?" AND mode IN ('solo','dealer')":'';
     const page=Math.max(0,Math.min(100000,Number.isInteger(q.page)?q.page:0)),db=ENV.DB;
+    const timing=logDayWindow();
     const summary=(await db.prepare(`SELECT game, COUNT(*) AS records, SUM(counted) AS plays, SUM(CASE WHEN payout IS NULL THEN 1 ELSE 0 END) AS pending,
       SUM(CASE WHEN payout>bet THEN payout-bet ELSE 0 END) AS won, SUM(CASE WHEN payout<bet THEN bet-payout ELSE 0 END) AS lost,
-      SUM(COALESCE(payout-bet,0)) AS net, SUM(COALESCE(payout,0)) AS payout FROM game_history WHERE uid=?${scope} GROUP BY game ORDER BY plays DESC,game`).bind(w.uid).all()).results??[];
+      SUM(COALESCE(payout-bet,0)) AS net, SUM(COALESCE(payout,0)) AS payout FROM game_history WHERE uid=? AND at>=? AND at<?${scope} GROUP BY game ORDER BY plays DESC,game`).bind(w.uid,timing.dayStart,timing.nextResetAt).all()).results??[];
     const rows=(await db.prepare(`SELECT h.game,h.mode,h.bet,h.payout,h.result,h.at,h.counted,
       CASE WHEN h.mode IN ('pvp','duel') AND instr(h.id,'/paid/')>0 THEN
         (SELECT json_group_array(w2.name) FROM game_history o JOIN wallet w2 ON w2.uid=o.uid
           WHERE o.id>=substr(h.id,1,instr(h.id,'/paid/')+5) AND o.id<substr(h.id,1,instr(h.id,'/paid/')+4)||'0' AND o.uid<>h.uid)
       ELSE '[]' END AS opponents
-      FROM game_history h WHERE h.uid=?${scope} AND (?='' OR h.game=?) ORDER BY h.at DESC,h.id DESC LIMIT 31 OFFSET ?`).bind(w.uid,game,game,page*30).all()).results??[];
-    return reply({name:w.name,summary:summary.map(x=>({...x,label:GAME_LABELS[x.game]})),logs:rows.slice(0,30).map(x=>({...x,opponents:JSON.parse(x.opponents||'[]'),label:GAME_LABELS[x.game],net:x.payout==null?null:x.payout-x.bet})),page,more:rows.length>30});
+      FROM game_history h WHERE h.uid=? AND h.at>=? AND h.at<?${scope} AND (?='' OR h.game=?) ORDER BY h.at DESC,h.id DESC LIMIT 31 OFFSET ?`).bind(w.uid,timing.dayStart,timing.nextResetAt,game,game,page*30).all()).results??[];
+    return reply({...timing,name:w.name,summary:summary.map(x=>({...x,label:GAME_LABELS[x.game]})),logs:rows.slice(0,30).map(x=>({...x,opponents:JSON.parse(x.opponents||'[]'),label:GAME_LABELS[x.game],net:x.payout==null?null:x.payout-x.bet})),page,more:rows.length>30});
   }
   if (q.do === 'master_loans') {
     const records=(await ENV.DB.prepare('SELECT w.uid,w.name FROM wallet w WHERE EXISTS(SELECT 1 FROM loans l WHERE l.uid=w.uid AND l.closed_at IS NULL) ORDER BY w.name').all()).results??[];
@@ -858,18 +885,18 @@ async function master(q, store, read) {
   if (q.do === 'master_activity') {
     const userFilter = clean(q.user || '').toLocaleLowerCase();
     const scope=q.scope==='pvp'?'pvp':q.scope==='activity'?'activity':'all';
-    const db=ENV.DB;
-    const rows = scope==='pvp'?{results:[]}:await db.prepare('SELECT v FROM kv WHERE k >= ? AND k < ? ORDER BY k DESC LIMIT 400').bind('activity/', 'activity0').all();
+    const db=ENV.DB,timing=logDayWindow();
+    const rows = scope==='pvp'?{results:[]}:await db.prepare('SELECT v FROM kv WHERE k >= ? AND k < ? ORDER BY k DESC LIMIT 400').bind(logKeyAt(timing.dayStart),logKeyAt(timing.nextResetAt)).all();
     const activity = (rows.results ?? []).map(r => { try { return JSON.parse(r.v); } catch { return null; } }).filter(Boolean)
       .filter(x => !userFilter || [x.user,x.target].some(n=>String(n||'').toLocaleLowerCase().includes(userFilter)));
     // Use persisted result rows, not a separate duplicate log. Finish-time results appear even before players claim payouts.
     const historySQL=`SELECT h.id,h.uid,w.name,h.game,h.mode,h.bet,h.payout,h.result,h.at,h.counted FROM game_history h JOIN wallet w ON w.uid=h.uid`;
-    const history=scope==='activity'?[]:(await db.prepare(historySQL+" WHERE h.mode IN ('pvp','duel') ORDER BY h.at DESC,h.id DESC LIMIT 300").all()).results??[];
+    const history=scope==='activity'?[]:(await db.prepare(historySQL+" WHERE h.mode IN ('pvp','duel') AND h.at>=? AND h.at<? ORDER BY h.at DESC,h.id DESC LIMIT 300").bind(timing.dayStart,timing.nextResetAt).all()).results??[];
     const groups=new Map(),matchId=x=>x.id.includes('/paid/')?x.id.slice(0,x.id.indexOf('/paid/')):x.id;
     // The limit may split one match; recover that match's other rows via the existing primary-key index.
     if(history.length===300){
       const last=matchId(history[history.length-1]);
-      const extra=(await db.prepare(historySQL+" WHERE h.id>=? AND h.id<? AND h.mode IN ('pvp','duel')").bind(last+'/paid/',last+'/paid0').all()).results??[];
+      const extra=(await db.prepare(historySQL+" WHERE h.id>=? AND h.id<? AND h.mode IN ('pvp','duel') AND h.at>=? AND h.at<?").bind(last+'/paid/',last+'/paid0',timing.dayStart,timing.nextResetAt).all()).results??[];
       const ids=new Set(history.map(x=>x.id));history.push(...extra.filter(x=>!ids.has(x.id)));
     }
     for(const h of history){
@@ -880,7 +907,7 @@ async function master(q, store, read) {
     }
     const matches=[...groups.values()].filter(g=>!userFilter||g.participants.some(p=>p.name.toLocaleLowerCase().includes(userFilter)));
     const logs=[...activity,...matches].sort((a,b)=>b.at-a.at||String(b.id).localeCompare(String(a.id))).slice(0,300);
-    return reply({ logs, now: Date.now() });
+    return reply({ logs, ...timing });
   }
 
   // 서버 닫기·열기: 닫으면 마스터 외에는 로그인(들어오기)이 막힘
@@ -950,7 +977,7 @@ async function master(q, store, read) {
         ENV.DB.prepare('DELETE FROM gstate WHERE uid = ?').bind(fk),
         ENV.DB.prepare('DELETE FROM plays WHERE uid = ?').bind(fk),
         ENV.DB.prepare('DELETE FROM item_requests WHERE a=? OR b=?').bind(fk,fk),
-        ...['item_inventory','item_effects','item_preferences','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds','bj_start_requests'].map(t=>ENV.DB.prepare('DELETE FROM '+t+' WHERE uid=?').bind(fk)),
+        ...['item_inventory','item_effects','item_preferences','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds','slot_rounds','bj_start_requests'].map(t=>ENV.DB.prepare('DELETE FROM '+t+' WHERE uid=?').bind(fk)),
       ]);
       await logAct({ user: MASTER, action: '회원 탈퇴', target: from });
       return reply({ ok: true });
@@ -972,7 +999,7 @@ async function master(q, store, read) {
       ENV.DB.prepare('UPDATE plays SET uid = ? WHERE uid = ?').bind(nk, fk),
       ENV.DB.prepare('UPDATE item_requests SET a=? WHERE a=?').bind(nk,fk),
       ENV.DB.prepare('UPDATE item_requests SET b=? WHERE b=?').bind(nk,fk),
-      ...['item_inventory','item_effects','item_preferences','ranking_entries','ranking_awards','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds','bj_start_requests'].map(t=>ENV.DB.prepare('UPDATE '+t+' SET uid=? WHERE uid=?').bind(nk,fk)),
+      ...['item_inventory','item_effects','item_preferences','ranking_entries','ranking_awards','loan_payments','loans','loan_profile','ranking_emojis','rank_name_colors','game_history','odd_rounds','horse_rounds','horse_multi_rounds','slot_rounds','bj_start_requests'].map(t=>ENV.DB.prepare('UPDATE '+t+' SET uid=? WHERE uid=?').bind(nk,fk)),
     ]);
     const ask = await read(`pwreq/${fk}`);
     if (ask) { await store.setJSON(`pwreq/${nk}`, ask); await store.delete(`pwreq/${fk}`); }
@@ -1181,14 +1208,23 @@ async function playGame(act, q, me, mine) {
   }
 
   // ── 슬롯머신 ──
+  if(act==='slot_state')return reply({slotQuota:await slotQuota(mine),chips:await chipsOf(mine)});
   if (act === 'slot_spin') {
     if (!okBet(bet)) return fail(`배팅은 1~${MAX_BET}칩이에요.`);
-    if (!(await debit(mine, bet))) return fail('칩이 모자라요.');
-    const boosted=await hasEffect(mine,'boost');
-    const reels = [pickSymbol(), pickSymbol(), pickSymbol()], mult = slotMult(reels), payout = await loanWinPayout(mine,bet,eventPayout(bet,bet * mult,boosted));
-    await soloHistory(mine,'slot',bet,payout);
-    await big('슬롯머신', payout - bet);
-    return reply({ reels, mult, payout, boosted, net: payout - bet, chips: await chipsOf(mine) });
+    const db=ENV.DB,request=q.request==null?randomBytes(12).toString('hex'):String(q.request);
+    if(!/^[a-z0-9]{8,40}$/.test(request))return fail('스핀 요청을 확인해 주세요.');
+    const byRequest=()=>db.prepare('SELECT * FROM slot_rounds WHERE uid=? AND request=?').bind(mine,request).first();
+    const respond=async r=>reply({reels:JSON.parse(r.reels),mult:r.mult,payout:r.payout,boosted:!!r.boost,net:r.payout-r.bet,chips:await chipsOf(mine),slotQuota:await slotQuota(mine)});
+    const old=await byRequest();if(old)return old.bet===bet?respond(old):fail('이미 처리된 스핀 요청이에요.',409);
+    const boosted=await hasEffect(mine,'boost'),reels=[pickSymbol(),pickSymbol(),pickSymbol()],mult=slotMult(reels),payout=await loanWinPayout(mine,bet,eventPayout(bet,bet*mult,boosted));
+    // Existing and new same-day history count; SQL gate and debit/payout run atomically.
+    const timing=logDayWindow();const inserted=await db.prepare(`INSERT OR IGNORE INTO slot_rounds(id,uid,request,bet,reels,mult,boost,payout,at)
+      SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM wallet WHERE uid=? AND chips>=?)
+      AND (SELECT COUNT(*) FROM game_history WHERE uid=? AND game='slot' AND at>=? AND at<? AND counted=1)<?`)
+      .bind(randomBytes(16).toString('hex'),mine,request,bet,JSON.stringify(reels),mult,boosted?1:0,payout,timing.now,mine,bet,mine,timing.dayStart,timing.nextResetAt,SLOT_DAY_LIMIT).run();
+    const saved=await byRequest();if(saved){if(saved.bet!==bet)return fail('이미 처리된 스핀 요청이에요.',409);if(changed(inserted))await big('슬롯머신',saved.payout-saved.bet);return respond(saved);}
+    if(!(await slotQuota(mine)).remaining)return fail('슬롯머신은 하루 100회까지 가능해요. 자정에 초기화돼요.',429);
+    return fail('칩이 모자라요.');
   }
 
   // ── 블랙잭 ── 같은 화면에서 발송한 중복 클릭은 상태 버전으로 거절.
@@ -1513,7 +1549,7 @@ async function roulette(q, me, store, read) {
 }
 // ───────── 게임 방: 한글 비(2인), 루미큐브(2~4인) ─────────
 //  gm/<id>/s/<번호> 에 상태를 차례로 쌓음. 같은 번호는 먼저 저장한 쪽만 인정(onlyIfNew)해서 동시에 눌러도 안전
-const SIZE = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3 }; // yz: 각자 따로 하고 점수를 겨룸
+const SIZE = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3, horse: 6 }; // yz: 각자 따로 하고 점수를 겨룸
 const YZ_IDLE_MS = 5 * 60e3; // 야추 대결: 5분 동안 아무 진전이 없으면 뒤처진 쪽이 짐
 const WAIT_MS = 3600e3, RAIN_MS = 24 * 3600e3, TURN_MS = 60e3, COUNT_MS = 5000, MISS_MAX = 3, FIRST_MELD = 30, ROOM_MAX = 5;
 
@@ -1766,11 +1802,23 @@ function nextTurn(s) {
 function drawTile(s, who) {
   if (s.pool.length) { s.hands[who].push(s.pool.pop()); s.passes = 0; } else s.passes++;
 }
+const HORSE_PVP_MS=23200, HORSE_PVP_BONUS=200;
+function horseRoomPayout(s,name){
+  if(s.status==='cancel')return s.bet;
+  const i=s.winners.indexOf(name);if(i<0)return 0;
+  // Integer chip remainder goes to winners in join order, so the full pot is distributed.
+  return Math.floor(s.pot/s.winners.length)+(i<s.pot%s.winners.length?1:0);
+}
 function start(s) {
   s.status = 'play';
   s.go = Date.now() + COUNT_MS; // 모두가 같은 때에 시작하도록 잠깐 기다렸다가
   s.at = s.go;
   s.pot = s.forced ? 800 : s.bet * s.players.length;
+  if(s.game==='horse'){
+    s.pot+=HORSE_PVP_BONUS;s.horseOrder=Array.from({length:9},(_,i)=>i+1);
+    for(let i=8;i>0;i--){const j=randomInt(i+1);[s.horseOrder[i],s.horseOrder[j]]=[s.horseOrder[j],s.horseOrder[i]];}
+    s.seed=randomInt(1,2**31);s.raceMs=HORSE_PVP_MS;return;
+  }
   if (s.game === 'bj') return bjStart(s);
   if (s.game === 'sd') return sdStart(s);
   if (s.game === 'rr') return rrRoomStart(s);
@@ -1821,6 +1869,7 @@ function tick(s) {
   }
   if (s.status === 'wait' && late > WAIT_MS) { s.status = 'cancel'; return true; }
   if (s.status !== 'play') return false;
+  if(s.game==='horse'){if(Date.now()<s.go+HORSE_PVP_MS)return false;finish(s,s.players.filter(p=>s.horsePicks?.[key(p)]===s.horseOrder[0]));return true;}
   if (s.game === 'bj') {
     if (late <= TURN_MS) return false;
     s.fin[s.turn] = true; s.log = `${s.turn} 님이 시간 초과로 멈췄어요.`;
@@ -1910,8 +1959,9 @@ function view(id, s, me) {
     starts_in: s.status === 'play' && s.go ? Math.max(0, s.go - Date.now()) : 0,
     wait_ms: Math.max(0, (s.status === 'play' ? (s.game === 'tile' || s.game === 'bj' || s.game === 'sd' || s.game === 'curse' ? TURN_MS : RAIN_MS) : (s.forced?DAY:WAIT_MS)) - (Date.now() - s.at)),
   };
+  if(s.game==='horse'){out.horsePicks=s.players.map(name=>({name,horse:s.horsePicks?.[key(name)]??null}));out.serverNow=Date.now();out.raceMs=HORSE_PVP_MS;out.boosted=false;}
   if(s.game==='curse')out.curse=cursePublic(s,me);
-  if(s.status==='done'||s.status==='cancel'){const normal=s.status==='cancel'||s.tie?s.bet:s.winners.includes(me)?Math.floor(s.pot/s.winners.length):0;out.payout=s.forced||s.status==='cancel'?normal:eventPayout(s.bet,normal,boost?.[me]);out.net=out.payout-s.bet;}
+  if(s.status==='done'||s.status==='cancel'){const normal=s.status==='cancel'||s.tie?s.bet:s.winners.includes(me)?Math.floor(s.pot/s.winners.length):0;out.payout=s.game==='horse'?horseRoomPayout(s,me):s.forced||s.status==='cancel'?normal:eventPayout(s.bet,normal,boost?.[me]);out.net=out.payout-s.bet;}
   if (s.game === 'bj' || s.game === 'sd') {
     // 남의 카드는 첫 장만 가려 둠(섯다는 첫 장만 보임). 끝나면 이긴 판을 가린 카드 없이 공개
     const done = s.status === 'done' && s.reveal;
@@ -1974,6 +2024,9 @@ async function rooms(q, me, store, read) {
       if((ticked||r===true)&&['done','cancel'].includes(next.status)&&!next.finishedAt){next.finishedAt=Date.now();next.played=!!next.go;}
       if ((ticked || r === true) && !(await commit(rid, cur.seq + 1, next))) continue;
       await logRoomResults(rid,next);
+      if(next.game==='horse'&&['done','cancel'].includes(next.status)){
+        for(const p of next.players){const uid=key(p),pay=await loanWinPayout(uid,next.bet,horseRoomPayout(next,p));await paidOnce(`gm/${rid}/paid/${uid}`,uid,pay,roomMeta(next,p));}
+      }
       if(next.game==='yz' && next.status==='done' && next.tie){
         for(const p of next.players)await paidOnce(`gm/${rid}/paid/${key(p)}`,key(p),next.bet,roomMeta(next,p));
       }
@@ -2077,12 +2130,18 @@ async function rooms(q, me, store, read) {
     else { s.players = s.players.filter(p => p !== me); s.out.push(me); }
     return true;
   }));
+  if(q.do==='gm_horse_pick') return answer(await update(id,s=>{
+    if(s.game!=='horse'||s.status!=='wait'||!inRoom(s))return '말을 선택할 수 없는 방이에요.';
+    if(!Number.isInteger(q.horse)||q.horse<1||q.horse>9)return '말을 한 마리 선택해 주세요.';
+    (s.horsePicks??={})[mine]=q.horse;return true;
+  }));
   if (q.do === 'gm_start') return answer(await update(id, async s => {
     if(await anyLoanOverdue(s.players))return LOAN_BLOCK;
     if(s.forced)return '두 사람이 준비하면 자동으로 시작해요.';
     if (s.host !== me) return '방장만 시작할 수 있어요.';
     if (s.status !== 'wait') return s.status === 'play' ? false : '이미 종료된 방이에요.';
     if (s.players.length < 2) return '2명부터 시작할 수 있어요.';
+    if(s.game==='horse'&&!s.players.every(p=>Number.isInteger(s.horsePicks?.[key(p)])))return '모든 참가자가 말을 한 마리씩 선택해야 해요.';
     if(!await canStartTogether(s.players))return HOURS_PVP;
     start(s);
     return true;
@@ -2236,7 +2295,8 @@ async function rooms(q, me, store, read) {
   if (!(leftEarly || s.status === 'done' || s.status === 'cancel')) return fail('아직 끝나지 않았어요.');
   if (q.do === 'gm_settle') {
     let payout = (leftEarly || s.status==='cancel' || (s.tie && s.players.includes(me))) ? s.bet : s.winners.includes(me) ? Math.floor(s.pot/s.winners.length) : 0;
-    if(!s.forced && !leftEarly && s.status==='done') payout=eventPayout(s.bet,payout,s.boost?.[me]);
+    if(s.game==='horse'&&!leftEarly)payout=horseRoomPayout(s,me);
+    else if(!s.forced && !leftEarly && s.status==='done') payout=eventPayout(s.bet,payout,s.boost?.[me]);
     payout=await loanWinPayout(mine,s.bet,payout);
     const ok=!(await read(sk)) && await paidOnce(sk,mine,payout,roomMeta(s,me,leftEarly));
     if(ok) await store.setJSON(sk,{at:Date.now()},{onlyIfNew:true});

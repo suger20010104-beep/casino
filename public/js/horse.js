@@ -55,8 +55,8 @@
     });
     return {events,paths};
   }
-  function open(){
-    const body=C.gameFrame('경마');
+  function soloOpen(){
+    const body=C.gameFrame('경마 · 혼자 하기',()=>{C.cleanup?.();open();});
     let alive=true,busy=false,chosen=new Map(),pending=null,frame=0,knownChips=null;
     C.setCleanup(()=>{alive=false;cancelAnimationFrame(frame);if(knownChips!=null)C.setChips(knownChips);});
     const pre=el('div','race-pre'),heading=el('h2','title','출전마 프로필'),grid=el('div','race-profiles');
@@ -211,5 +211,61 @@
     }
     load();
   }
-  C.games.horse={id:'horse',name:'경마',icon:'🐎',desc:'두 마리까지 · 1~3위 배당',tag:'싱글',open};
+  // Shared deterministic two-lap animation: only the server chooses the finish order and seed.
+  function pvpPlan(order,seed,duration){
+    let state=seed>>>0;const rand=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296;};
+    const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+    const events=[];
+    for(let lap=0;lap<2;lap++){const types=mix(EVENT_TYPES),horses=mix(order);for(let i=0;i<9;i++)events.push({...types[i],horse:horses[i],start:700+lap*duration/2+i*950+Math.floor(rand()*220),id:lap*9+i});}
+    const paths=HORSES.map((_,i)=>{
+      const rank=order.indexOf(i+1),finish=duration*(.91+.09*rank/8),ev=events.filter(e=>e.horse===i+1),segments=Array.from({length:12},()=>.35+rand()*1.5);
+      const count=Math.ceil(finish/20),dt=finish/count,points=[0];let distance=0;
+      for(let k=0;k<count;k++){const t=(k+.5)*dt,pos=t/finish*(segments.length-1),a=Math.min(segments.length-2,Math.floor(pos)),f=pos-a,base=segments[a]*(1-f)+segments[a+1]*f,event=ev.find(e=>t>=e.start&&t<e.start+e.span);distance=Math.max(0,distance+dt*base*(event?event.speed:1));points.push(distance);}
+      const end=points[count]||1;return{finish,events:ev,position(t){if(t>=finish)return 1;const u=Math.max(0,t)/finish*count,k=Math.min(count-1,Math.floor(u)),f=u-k;return Math.max(0,Math.min(.999,(points[k]*(1-f)+points[k+1]*f)/end));}};
+    });return{paths,events};
+  }
+  C.horsePickControl=(room,pick)=>{
+    const panel=el('div','horse-pick-panel'),picks=room.horsePicks||[],mine=picks.find(p=>p.name===room.me)?.horse;
+    panel.append(el('div','note',`말 선택 ${picks.filter(p=>p.horse).length}/${room.players.length} · 예상 상금 ${won(room.bet*room.players.length+200)}`));
+    const grid=el('div','horse-pick-grid');let busy=false;
+    for(let n=1;n<=9;n++){const btn=el('button','horse-pick'+(mine===n?' selected':''),null,async()=>{if(busy||mine===n)return;busy=true;try{await pick(n);}finally{busy=false;}});btn.append(el('b',null,`${n}번`),sprite(n),el('span',null,name(n)));btn.setAttribute('aria-pressed',String(mine===n));grid.append(btn);}
+    panel.append(grid);for(const p of picks)panel.append(el('div','note',`${C.displayName(p.name)} · ${p.horse?name(p.horse):'선택 대기'}`));return panel;
+  };
+  function pvpLobby(targetId=null){
+    const body=C.gameFrame('경마 · 유저 대결',()=>{C.cleanup?.();open();}),inner=el('div');body.append(inner);
+    const stop=C.roomLobby(inner,'horse',room=>pvpRace(room),'',targetId);C.setCleanup(stop);
+  }
+  function pvpRace(initial){
+    const body=C.gameFrame('경마 · 2바퀴 대결',()=>{C.cleanup?.();pvpLobby();});let alive=true,frame=0,timer=0,settling=false;
+    C.setCleanup(()=>{alive=false;cancelAnimationFrame(frame);clearTimeout(timer);});
+    const panel=el('div','panel race-panel horse-pvp-race'),status=el('div','race-status'),info=el('p','race-picked'),news=el('div','race-news'),track=el('div','race-track'),result=el('div','race-result');result.hidden=true;
+    const mine=initial.horsePicks.find(p=>p.name===initial.me)?.horse;
+    info.textContent=`내 말: ${mine}번 ${name(mine)} · 총상금 ${won(initial.pot)}`;
+    news.setAttribute('aria-live','polite');const lanes=HORSES.map((h,i)=>{const n=i+1,lane=el('div','race-lane'),num=el('span','race-lane-number',String(n)),course=el('div','race-course'),runner=el('span','race-runner'),finish=el('span','race-finish'),badge=el('span','race-event-badge'),lap=el('span','horse-lap','1/2');badge.hidden=true;runner.append(sprite(n));course.append(finish,runner,badge,lap);lane.append(num,course);lane.classList.toggle('chosen',n===mine);lane.setAttribute('aria-label',`${n}번 ${h.name}`);track.append(lane);return{lane,runner,badge,lap,active:null};});
+    panel.append(status,info,news,track,result);body.append(panel);
+    const roster=el('div','panel');roster.append(el('b',null,'참가자 선택'));for(const p of initial.horsePicks)roster.append(el('p','note',`${C.displayName(p.name)} · ${p.horse}번 ${name(p.horse)}`));body.append(roster);
+    function move(x,p){const lap=Math.min(2,Math.floor(p*2)+1),local=p>=1?1:p*2-(lap-1);x.runner.style.left=`calc(${local*100}% - ${local*36}px)`;x.lap.textContent=p>=1?'완주':`${lap}/2`;
+      x.lane.classList.toggle('finished',p>=1);}
+    function updateEvent(x,e,p){if(x.active===e)return;x.active=e;x.badge.hidden=!e;x.badge.textContent=e?e.icon+' '+e.short:'';x.badge.className='race-event-badge '+(e?.speed>1?'fast':'slow');x.badge.classList.toggle('at-left',(p*2)%1>.55);x.runner.classList.remove('stuck','rest','graze','slow','retreat','sprint');if(e)x.runner.classList.add(e.kind);}
+    async function finishRoom(room){if(!alive||settling)return;settling=true;cancelAnimationFrame(frame);for(let i=0;i<9;i++){move(lanes[i],1);updateEvent(lanes[i],null,1);lanes[i].runner.classList.remove('gallop');lanes[i].lane.classList.toggle('winner',i+1===room.horseOrder[0]);}
+      const winner=room.horseOrder[0],winners=room.winners||[];status.textContent=`🏁 ${winner}번 ${name(winner)} 우승!`;news.hidden=true;
+      const amt=room.payout??0;result.hidden=false;result.innerHTML='';const podium=el('div','race-podium');for(const [i,n] of room.horseOrder.slice(0,3).entries()){const item=el('div','race-place');item.append(el('b',null,`${i+1}위`),el('span',null,`${n}번 ${name(n)}`));podium.append(item);}result.append(podium,el('p','note',winners.length?'당첨: '+winners.map(C.displayName).join(', ')+' · 총상금 '+won(room.pot):'아무도 우승마를 선택하지 않았어요. 전원 패배!'),el('div','bigmsg '+(amt>room.bet?'win':'lose'),`내 지급액 ${won(amt)} · 순손익 ${amt-room.bet>=0?'+':''}${won(amt-room.bet)}`));
+      const ack=async()=>{const s=await C.settleRoom(room);if(!alive)return;if(!s){C.toast('정산 확인 실패. 잠시 뒤 다시 확인해 주세요.');return;}pvpLobby();};
+      result.append(el('button','btn','확인 · 대결방으로',ack));C.sfx(amt>room.bet?'win':'lose');if(amt>room.bet)C.confetti(35);
+      await C.api({do:'me'}).catch(()=>{});
+    }
+    async function pollFinal(){if(!alive)return;try{const r=(await C.api({do:'gm_get',id:initial.id})).room;if(!alive)return;if(r.status==='done')return finishRoom(r);if(r.status==='cancel'){C.toast('경주가 취소되었어요.');return pvpLobby();}}catch{}timer=setTimeout(pollFinal,1000);}
+    if(initial.status==='done'){finishRoom(initial);return;}
+    const duration=initial.raceMs||23200,{events,paths}=pvpPlan(initial.horseOrder,initial.seed,duration),origin=performance.now()-(initial.serverNow-initial.go),announced=new Set(),messages=[];let lastNews='',started=false;
+    function step(now){if(!alive)return;const elapsed=now-origin;if(elapsed<0){status.textContent=`출발 ${Math.ceil(-elapsed/1000)}초 전`;frame=requestAnimationFrame(step);return;}if(!started){started=true;C.sfx('spin');news.append(el('div','race-news-line','🏁 출발! 2바퀴 경주 시작'));}
+      let lead=0,leadP=-1;for(let i=0;i<9;i++){const path=paths[i],x=lanes[i],p=path.position(elapsed);move(x,p);if(p>leadP){lead=i;leadP=p;}const e=elapsed<path.finish?path.events.find(e=>elapsed>=e.start&&elapsed<e.start+e.span):null;updateEvent(x,e,p);x.runner.classList.toggle('gallop',elapsed<path.finish&&(!e||Math.abs(e.speed)>.2));}
+      for(const e of events)if(elapsed>=e.start&&!announced.has(e.id)){announced.add(e.id);messages.push(`${e.icon} ${e.horse}번 ${name(e.horse)} · ${e.text}`);if(messages.length>2)messages.shift();}
+      const text=messages.join('\n');if(text!==lastNews){lastNews=text;news.replaceChildren(...messages.map((m,i)=>el('div','race-news-line'+(i===messages.length-1?' latest':''),m)));}
+      if(elapsed>=paths[initial.horseOrder[0]-1].finish)lead=initial.horseOrder[0]-1;
+      status.textContent=elapsed>=duration*.8?`🔥 마지막 스퍼트 · ${name(lead+1)} 선두`: ` ${leadP>=.5?'2바퀴':'1바퀴'} · ${name(lead+1)} 선두 · ${Math.max(0,Math.ceil((duration-elapsed)/1000))}초`;
+      if(elapsed<duration)frame=requestAnimationFrame(step);else{status.textContent='결승선 통과 · 정산 중…';pollFinal();}}
+    frame=requestAnimationFrame(step);
+  }
+  function open(invited=false,targetId=null){if(invited)return pvpLobby(targetId);const body=C.gameFrame('경마');body.append(el('div','panel','9마리의 말이 같은 확률로 달려요.'),el('button','btn red','혼자 하기 · 1~3위 배당',soloOpen),el('button','btn','유저 대결 · 2~6인',pvpLobby));}
+  C.games.horse={id:'horse',name:'경마',icon:'🐎',desc:'혼자 또는 2~6인 · 9마리 경주',tag:'1~6인',open};
 })();

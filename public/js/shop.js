@@ -12,9 +12,10 @@
     boost:['✦','2배 이벤트권','24시간 동안 승리 지급 2배 · 손실 절반 (야차 제외)'],
     rankcolor:['🌈','이름 색상 변경권','랭킹에 표시되는 내 이름의 RGB 색상 변경'],
     contract:['📜','노예 계약서','상대 회원에게 계약서를 전송 · 수락하면 7일간 랭킹 이름에 칭호 표시'],
-    invitation:['✉','게임 신청서','원하는 회원에게 비공개 1대1 대결 신청 · 게임과 배팅금 선택']
+    invitation:['✉','게임 신청서','원하는 회원에게 비공개 1대1 대결 신청 · 게임과 배팅금 선택'],
+    cardextra:['🎟','섯다+블랙잭 횟수 추가권','사용한 날 섯다·블랙잭 딜러전 각각 +10회 · 자정 초기화 · 여러 장 중복 사용 가능']
   };
-  const INVITE_GAMES={bj:['블랙잭','blackjack'],sd:['섯다','seotda'],rr:['러시안 룰렛','russian'],yz:['야추','yahtzee'],curse:['저주탄 룰렛','curse']};
+  const INVITE_GAMES={bj:['블랙잭','blackjack'],sd:['섯다','seotda'],rr:['러시안 룰렛','russian'],yz:['야추','yahtzee'],curse:['저주탄 룰렛','curse'],horse:['경마','horse']};
   const DEFAULT={text:'#f1e9e3',background:'#100c0e',accent:'#b94752'};
   const keys=Object.keys(INFO);
   const root=document.documentElement;
@@ -144,13 +145,14 @@
       const btn=el('button','btn small',desc,action);if(price!=null)btn.disabled=data.chips<price||!!data.loanStatus?.overdue;else if(['duel','invitation'].includes(kind))btn.disabled=!!data.loanStatus?.overdue;card.append(btn);return card;}
     function render(){if(!alive)return;title();bar();if(data.loanStatus?.overdue){const warn=el('div','panel loan-alert');warn.append(el('b',null,'대출 연체 · 구매 제한'),el('p','note','대출금을 전액 상환하면 상점 구매와 유저 대결을 다시 할 수 있어요.'),el('button','btn small','대출 상환',()=>C.showTab('loan')));view.append(warn);}const duelBox=el('div');paintDuels(duelBox,data.duels);view.append(duelBox);const requestBox=el('div');requestBox.id='requestShop';paintRequests(requestBox,C.state.requests||data.requests||[]);view.append(requestBox);
       const active=Object.entries(data.effects||{}).filter(([k])=>INFO[k]);if(active.length){const panel=el('div','panel shop-active');panel.append(el('b',null,'사용 중인 아이템'));for(const [k,end] of active)panel.append(el('p','note',`${INFO[k][1]} · ${timeLeft(end,data.now)} 남음`));view.append(panel);}
-      if(tab==='store'){for(const kind of keys){const price=data.catalog[kind].price;view.append(itemCard(kind,`${won(price)} 구매`,price,async()=>{if(!confirm(`${INFO[kind][1]}을(를) ${won(price)}에 구매할까요?`))return;const r=await request({do:'item_buy',kind,id:newId()});if(r&&alive){data=r;C.toast('보관함에 추가했어요.');render();}}));}}
+      if(data.cardExtra>0){const extra=el('div','panel shop-active');extra.append(el('b',null,'오늘 사용한 횟수 추가권'),el('p','note',`섯다 · 블랙잭 각각 +${data.cardExtra}회 · 자정까지`));view.append(extra);}
+      if(tab==='store'){for(const kind of keys){if(!data.catalog?.[kind])continue;const price=data.catalog[kind].price;view.append(itemCard(kind,`${won(price)} 구매`,price,async()=>{if(!confirm(`${INFO[kind][1]}을(를) ${won(price)}에 구매할까요?`))return;const r=await request({do:'item_buy',kind,id:newId()});if(r&&alive){data=r;C.toast('보관함에 추가했어요.');render();}}));}}
       else{if(!data.items.length)view.append(el('div','empty','보관함이 비어 있어요.'));for(const kind of keys){const items=data.items.filter(i=>i.kind===kind);if(items.length)view.append(itemCard(kind,`${items.length}개 · 사용`,null,()=>use(items[0])));}}
       view.append(el('p','note','같은 기간제 아이템을 다시 사용하면 남은 시간에 사용 시간이 더해져요. 테마·글꼴·랭킹 이름 색상은 다음 변경까지 유지돼요.'));
     }
     async function execute(item,extra={}){const r=await request({do:item.kind==='duel'?'item_duel':['contract','invitation'].includes(item.kind)?'item_request_send':'item_use',itemId:item.id,...extra});if(r&&alive){data=r;tab='bag';C.toast(item.kind==='duel'?'야차 신청 완료! 상대가 준비하면 시작해요.':['contract','invitation'].includes(item.kind)?'신청서를 보냈어요!':'아이템을 사용했어요.');render();}}
     async function use(item){
-      if(!['theme','font','duel','rankcolor','contract','invitation'].includes(item.kind)){if(confirm(`${INFO[item.kind][1]}을(를) 사용할까요?`))execute(item);return;}
+      if(!['theme','font','duel','rankcolor','contract','invitation'].includes(item.kind)){if(confirm(item.kind==='cardextra'?'오늘 섯다·블랙잭 딜러전 각각 10회 추가할까요? 자정에 초기화돼요.':`${INFO[item.kind][1]}을(를) 사용할까요?`))execute(item);return;}
       title();const panel=el('div','panel shop-editor');panel.append(el('h3',null,INFO[item.kind][1]));view.append(panel);
       if(item.kind==='theme'){
         const t={...DEFAULT,...data.preferences.theme};const preview=el('div','shop-preview','괴담 카지노 · 미리보기');

@@ -9,7 +9,7 @@
     C.setCleanup(() => { alive = false; });
 
     const quota=el('p','note','딜러전 · 하루 20회 (자정 초기화)');body.append(quota);
-    const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''} · 자정 초기화`;};
+    const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''}${q.extra?' · 추가권 +'+q.extra+'회':''} · 자정 초기화`;};
     const felt = el('div', 'felt bj-dealer-felt'); body.append(felt);
     const dealer = el('div', 'hand'), player = el('div', 'hand');
     const msg = el('div', 'bigmsg', ''); const ctl = el('div');

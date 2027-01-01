@@ -1,10 +1,10 @@
 // 모든 공개 유저 대결 방: 모집, 방장 시작 알림, 정산
 (() => {
-  const MAX = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3 }, NAME = { yz: '야추', tile: '루미큐브', bj: '블랙잭', sd: '섯다', rr: '러시안 룰렛', curse: '저주탄 룰렛' };
+  const MAX = { yz: 2, tile: 4, bj: 4, sd: 4, rr: 3, curse: 3, horse: 6 }, NAME = { yz: '야추', tile: '루미큐브', bj: '블랙잭', sd: '섯다', rr: '러시안 룰렛', curse: '저주탄 룰렛', horse: '경마' };
   const ENTERED = new Set(); // 이미 들어갔던 방: 자동 입장은 방마다 한 번만
   C.deviceId = (() => { try { let d = localStorage.getItem('casino-dev'); if (!d) { d = newId(); localStorage.setItem('casino-dev', d); } return d; } catch { return newId(); } })();
 
-  const ROSTERS = new Map(); // 방별 지난 인원; 재조회마다 같은 알림을 반복하지 않음
+  const ROSTERS = new Map(), HORSE_READY=new Set(); // 방별 지난 인원; 재조회마다 같은 알림을 반복하지 않음
   // onEnter(room): 시작된 방으로 입장
   C.roomLobby = (body, game, onEnter, notice, targetId = null) => {
     let alive = true, timer = 0, loading = false, reload = false, prompt = null, promptedRoom = null;
@@ -15,7 +15,7 @@
     if (notice) body.append(el('div', 'bigmsg', notice));
     body.append(el('h2', 'title', '내 방'), mineBox, el('h2', 'title', '열린 방'), openBox, el('h2', 'title', '방 만들기'), form);
     if(game==='tile'){form.hidden=true;openBox.hidden=true;for(const h of body.querySelectorAll('h2'))if(h.textContent!=='내 방')h.hidden=true;}
-    form.append(el('p', 'note', `배팅금을 정해 방을 열면, 같은 배팅으로 ${MAX[game] === 2 ? '1명' : `1~${MAX[game]-1}명`}이 더 들어올 수 있어요.\n시작하면 전원의 배팅이 상금이 되고, 이긴 사람이 모두 가져가요.`));
+    form.append(el('p', 'note', game==='horse'?'2~6인 · 1인당 같은 배팅금 · 한 마리씩 선택\n1등 말 당첨자끼리 총 배팅금 +200칩을 나눠요. 아무도 맞히지 못하면 전원 패배예요.':`배팅금을 정해 방을 열면, 같은 배팅으로 ${MAX[game] === 2 ? '1명' : `1~${MAX[game]-1}명`}이 더 들어올 수 있어요.\n시작하면 전원의 배팅이 상금이 되고, 이긴 사람이 모두 가져가요.`));
     const lockNote=el('p','note','대출 연체 중에는 새 유저 대결을 이용할 수 없어요.');lockNote.hidden=!C.state.loanStatus?.overdue;form.append(lockNote);
     const betControl=C.betInput(form, {
       goText: `${NAME[game]} 방 열기`, onGo: async n => {
@@ -67,13 +67,15 @@
         if (promptedRoom === r.id) dismiss();
         return;
       }
-      if (names.length < 2) {
+      const joined = !prev || names.some(n => !prev.includes(n));
+      const full = (r.private?names.length===2:MAX[game] > 2 && names.length === MAX[game]);
+      if (names.length < 2 || (game==='horse'&& !r.horsePicks?.every(p=>p.horse))) {
+        if(game==='horse'){HORSE_READY.delete(r.id);if(names.length>=2&&joined){C.sfx(full?'room_full':'room_join');C.toast(full?'인원이 다 찼어요! 말 선택을 기다려 주세요.':'참가자가 들어왔어요! 말 선택을 기다려 주세요.');}}
         if (promptedRoom === r.id) dismiss();
         return;
       }
-      const joined = !prev || names.some(n => !prev.includes(n));
-      const full = (r.private?names.length===2:MAX[game] > 2 && names.length === MAX[game]);
-      if (joined) notifyReady(r, full);
+      const newlyReady=game==='horse'&&!HORSE_READY.has(r.id);if(game==='horse')HORSE_READY.add(r.id);
+      if (joined||newlyReady) notifyReady(r, full);
       else if (promptedRoom === r.id && prev?.length !== names.length) notifyReady(r, full, false);
     }
 
@@ -108,6 +110,7 @@
         if (promptedRoom && !myRooms.some(r => r.id === promptedRoom && r.status === 'wait')) dismiss();
         for (const r of myRooms) {
           const leftEarly = r.out.includes(r.me) && !r.players.includes(r.me);
+          if(game==='horse'&&r.status==='done'&&!leftEarly){entered.add(r.id);stop();onEnter(r);return;}
           if (r.status === 'done' || r.status === 'cancel' || leftEarly) { ROSTERS.delete(r.id); if (promptedRoom === r.id) dismiss(); await settle(r); continue; }
           checkRoster(r);
           const row = el('div', 'room'), tx = el('div', 'tx');
@@ -119,10 +122,11 @@
             if(r.ready?.[r.me])tx.append(el('span','room-waiting','상대방 준비 대기 중 (24시간)'));
             else row.append(el('button','btn small','준비하기',async()=>{try{await C.api({do:'gm_ready',id:r.id});load();}catch(e){C.toast(e.message);}}));
           } else {
+            if(game==='horse'&&C.horsePickControl){row.classList.add('horse-room');tx.append(C.horsePickControl(r,async horse=>{try{await C.api({do:'gm_horse_pick',id:r.id,horse});load();}catch(e){C.toast(e.message);}}));}
             if (r.host === r.me && r.players.length >= 2) {
               const go = el('button', 'btn small', '시작하기', () => startRoom(r));
-              go.disabled = starting.has(r.id)||restricted; row.append(go);
-              tx.append(el('span', 'room-ready', r.players.length === (r.private?2:MAX[game]) ? '인원이 다 찼어요!' : '시작할 수 있어요!'));
+              go.disabled = starting.has(r.id)||restricted||(game==='horse'&&!r.horsePicks?.every(p=>p.horse)); row.append(go);
+              tx.append(el('span', 'room-ready', game==='horse'&&!r.horsePicks?.every(p=>p.horse)?'모든 참가자의 말 선택을 기다리는 중':r.players.length === (r.private?2:MAX[game]) ? '인원이 다 찼어요!' : '시작할 수 있어요!'));
             } else tx.append(el('span', 'room-waiting', r.host === r.me ? '참가자를 기다리는 중' : '방장이 시작할 때까지 기다려 주세요.'));
             row.append(el('button', 'btn small ghost', r.host === r.me ? '닫기' : '나가기', async () => { try { await C.api({ do: 'gm_leave', id: r.id }); await settleLater(r); load(); } catch (e) { C.toast(e.message); } }));
           }
