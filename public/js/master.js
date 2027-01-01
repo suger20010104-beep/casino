@@ -151,10 +151,18 @@
   }
 
   async function liveRank(box,redraw){
-    const r=await call({do:'master_live_rank'});
-    box.append(el('h3',null,'실시간 칩 랭킹'),el('p','note',`마스터 전용 · ${r.publicHidden?'일반 회원 비공개 중':'일반 회원 공개 중'} · 숨김 회원 포함 · ${r.board.length}명`),el('button','btn small ghost','새로고침',redraw));
+    // 이전 서버도 master_list를 지원한다. 랭킹 전용 응답이 없으면 실제 회원 칩으로 순위를 계산한다.
+    const data=await call({do:'master_list',view:'rank'});
+    const legacy=!Array.isArray(data.board);
+    if(legacy&&!Array.isArray(data.users))throw new Error('회원 랭킹 데이터를 불러오지 못했어요.');
+    const nameOrder=(a,b)=>{const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);for(let i=0;i<Math.min(x.length,y.length);i++)if(x[i]!==y[i])return x[i]-y[i];return x.length-y.length;};
+    const board=legacy?[...data.users].sort((a,b)=>b.chips-a.chips||(a.joined??0)-(b.joined??0)||nameOrder(a.name,b.name)).map((u,i)=>({...u,place:i+1})):data.board;
+    const r={...data,board};
+    box.append(el('h3',null,'실시간 칩 랭킹'),el('p','note',`마스터 전용 · ${legacy?'숨김 회원 포함':(r.publicHidden?'일반 회원 비공개 중':'일반 회원 공개 중')+' · 숨김 회원 포함'} · ${r.board.length}명`),el('button','btn small ghost','새로고침',redraw));
+    if(legacy)box.append(el('p','note','이전 서버와 호환 모드로 조회 중이에요. 숨김 표시와 게임 왕을 확인하려면 최신 worker.js와 functions 폴더도 배포해 주세요.'+(board.length>=500?' (최대 500명 표시)':'')));
     for(const u of r.board){const row=el('div','muser'),h=el('div','h');h.append(el('b',null,`${u.place}위 · ${u.name}${u.hidden?' (숨김)':''}`),el('span',null,won(u.chips)));row.append(h);box.append(row);}
     if(!r.board.length)box.append(el('div','empty','등록된 회원이 없어요.'));
+    if(legacy||!Array.isArray(r.games))return;
     box.append(el('h3',null,'이번 주 게임 왕 · 실시간 TOP 5'),el('p','note',`${logDate(r.from)}부터 현재까지 · 마스터 전용`));
     for(const u of r.games){const row=el('div','muser'),h=el('div','h');h.append(el('b',null,`${u.place}위 · ${u.name}`),el('span',null,`${u.plays}회`));row.append(h,el('div','sub',u.games.map(g=>`${g.label} ${g.plays}회`).join(' · ')));box.append(row);}
     if(!r.games.length)box.append(el('div','empty','이번 주 완료된 게임이 없어요.'));
