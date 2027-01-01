@@ -112,8 +112,9 @@
     const v = vs; if (!v) return; clearTimeout(v.timer); vs = null;
     const me = room.me, win = (room.winners || []).includes(me), other = room.players.find(p => p !== me);
     const sc = room.scores || {};
-    const text = room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.payout??room.pot)}` : `${(room.winners || []).map(C.displayName).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
-    C.sfx(win ? 'win' : 'lose'); if (win) C.confetti(40);
+    const tie = room.tie === true;
+    const text = tie ? `무승부!\n${sc[me]} : ${sc[other]}\n각자 배팅한 ${won(room.bet)}을 돌려받아요.` : room.status === 'cancel' ? '판이 취소됐어요.\n건 칩은 돌려받아요.' : win ? `이겼어요!\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}\n+${won(room.payout??room.pot)}` : `${(room.winners || []).map(C.displayName).join(', ')}님이 이겼어요…\n${sc[me] ?? ''}${sc[other] !== undefined ? ` : ${sc[other]}` : ''}`;
+    C.sfx(tie ? 'chip' : win ? 'win' : 'lose'); if (win && !tie) C.confetti(40);
     const s = await C.settleRoom(room); // 정산 (이긴 사람이 상금 수령)
     const extra = s && s.ok && s.payout ? '' : '';
     result(text + extra, v.back);
@@ -128,7 +129,7 @@
     function menu() {
       if (stopLobby) { stopLobby(); stopLobby = null; }
       body.innerHTML = '';
-      const intro = el('div', 'panel'); intro.append(el('p', 'note', '주사위 5개를 최대 3번 굴려 13칸을 채우는 게임이에요.\n혼자 도전하거나, 다른 사람과 점수를 겨룰 수 있어요.')); body.append(intro);
+      const intro = el('div', 'panel'); intro.append(el('p', 'note', '주사위 5개를 최대 3번 굴려 13칸을 채우는 게임이에요.\n혼자 도전하거나, 다른 사람과 점수를 겨룰 수 있어요. 동점이면 각각 배팅금을 돌려받아요.')); body.append(intro);
       body.append(el('button', 'btn red', '1인 도전 · 300점↑ 2배', solo_), el('button', 'btn', '유저와 대결 (2인)', lobby));
     }
     function solo_() {

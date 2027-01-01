@@ -82,8 +82,9 @@
       try {
         const s = await C.api({ do: 'gm_settle', id: r.id });
         await C.api({ do: 'gm_ack', id: r.id });
-        if (s.ok || r.forced) {
-          if (r.status === 'done') {
+        if (s.ok || r.forced || r.tie) {
+          if (r.tie) { C.toast(`${NAME[r.game]} 무승부 · ${won(r.bet)} 돌려받았어요`); C.sfx('chip'); }
+          else if (r.status === 'done') {
             const win = r.winners.includes(r.me);
             C.toast(win ? `${NAME[r.game]} 승리! ${won(r.payout??s.payout)} 지급` : `${NAME[r.game]} 패배… ${r.winners.map(C.displayName).join(', ')}님이 이겼어요.`);
             if (win) { C.sfx('win'); C.confetti(30); } else C.sfx('lose');

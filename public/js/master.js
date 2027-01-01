@@ -21,13 +21,13 @@
       $('#login').hidden = true; $('#shell').hidden = false;
       $('#whoName').textContent = '마스터'; $('#chips').hidden = true; $('#tabs').hidden = true;
       const view = $('#view'); let tab = 'signups';
-      const tabs = [['signups', '가입 요청'], ['users', '회원'], ['rankings', '주간 보상'], ['loans','대출'], ['bulk', '일괄 지급'], ['server', '서버'], ['log', '활동 기록']];
+      const tabs = [['signups', '가입 요청'], ['users', '회원'], ['liveRank','랭킹'], ['rankings', '주간 보상'], ['loans','대출'], ['bulk', '일괄 지급'], ['server', '서버'], ['log', '활동 기록']];
       C.setCleanup(()=>{stopLogs();token='';});
       const draw = async () => {
         stopLogs();view.innerHTML = ''; view.append(el('h2', 'title', '마스터'));
         const bar = el('div', 'mtabs'); tabs.forEach(([k, n]) => bar.append(el('button', tab === k ? 'on' : '', n, () => { tab = k; draw(); }))); view.append(bar);
         const box = el('div'); view.append(box);
-        try { await ({ signups, users, rankings, loans, bulk, server, log })[tab](box, draw); } catch (e) { box.append(el('div', 'empty', e.message)); }
+        try { await ({ signups, users, liveRank, rankings, loans, bulk, server, log })[tab](box, draw); } catch (e) { box.append(el('div', 'empty', e.message)); }
       };
       draw();
     }
@@ -122,13 +122,14 @@
     }
     update();return stop;
   }
-  function memberGameLog(panel,name,page=0,game=''){
+  function memberGameLog(panel,name,page=0,game='',scope='solo'){
     panel.stopLog?.();panel.innerHTML='';
     panel.append(el('h3',null,'게임별 수익 로그'));
+    const modes=el('div','mtabs');for(const [k,label] of [['solo','혼자 / 딜러전'],['pvp','유저 대결'],['all','전체']])modes.append(el('button',scope===k?'on':'',label,()=>memberGameLog(panel,name,0,game,k)));panel.append(modes);
     const filters=el('div','m-log-controls'),filter=el('select');
     for(const [value,label] of [['','전체 게임'],...Object.entries(gameNames)]){const o=el('option',null,label);o.value=value;filter.append(o);}
-    filter.value=game;filter.setAttribute('aria-label','게임 필터');filter.addEventListener('change',()=>memberGameLog(panel,name,0,filter.value));filters.append(filter);panel.append(filters);
-    panel.stopLog=liveLog(panel,()=>call({do:'master_game_log',to:name,page,game}),(list,r)=>{
+    filter.value=game;filter.setAttribute('aria-label','게임 필터');filter.addEventListener('change',()=>memberGameLog(panel,name,0,filter.value,scope));filters.append(filter);panel.append(filters);
+    panel.stopLog=liveLog(panel,()=>call({do:'master_game_log',to:name,page,game,scope}),(list,r)=>{
       list.innerHTML='';
       const total=r.summary.reduce((a,g)=>({plays:a.plays+g.plays,won:a.won+g.won,lost:a.lost+g.lost,net:a.net+g.net}),{plays:0,won:0,lost:0,net:0});
       list.append(el('b',null,`완료 ${total.plays}회 · 순손익 ${signed(total.net)}`),
@@ -145,8 +146,18 @@
         item.append(el('div','sub',`배팅 ${won(g.bet)} · ${g.payout==null?'정산 대기': '지급 '+won(g.payout)+' · 순손익 '+signed(g.net)}`));list.append(item);
       }
       if(!r.logs.length)list.append(el('div','empty','저장된 게임 기록이 없어요.'));
-      const nav=el('div','m-log-controls'),prev=el('button','btn small ghost','이전',()=>memberGameLog(panel,name,page-1,game)),next=el('button','btn small ghost','다음',()=>memberGameLog(panel,name,page+1,game));prev.disabled=page===0;next.disabled=!r.more;nav.append(prev,el('span','note',`${page+1}쪽`),next);list.append(nav);
+      const nav=el('div','m-log-controls'),prev=el('button','btn small ghost','이전',()=>memberGameLog(panel,name,page-1,game,scope)),next=el('button','btn small ghost','다음',()=>memberGameLog(panel,name,page+1,game,scope));prev.disabled=page===0;next.disabled=!r.more;nav.append(prev,el('span','note',`${page+1}쪽`),next);list.append(nav);
     },{auto:page===0});
+  }
+
+  async function liveRank(box,redraw){
+    const r=await call({do:'master_live_rank'});
+    box.append(el('h3',null,'실시간 칩 랭킹'),el('p','note',`마스터 전용 · ${r.publicHidden?'일반 회원 비공개 중':'일반 회원 공개 중'} · 숨김 회원 포함 · ${r.board.length}명`),el('button','btn small ghost','새로고침',redraw));
+    for(const u of r.board){const row=el('div','muser'),h=el('div','h');h.append(el('b',null,`${u.place}위 · ${u.name}${u.hidden?' (숨김)':''}`),el('span',null,won(u.chips)));row.append(h);box.append(row);}
+    if(!r.board.length)box.append(el('div','empty','등록된 회원이 없어요.'));
+    box.append(el('h3',null,'이번 주 게임 왕 · 실시간 TOP 5'),el('p','note',`${logDate(r.from)}부터 현재까지 · 마스터 전용`));
+    for(const u of r.games){const row=el('div','muser'),h=el('div','h');h.append(el('b',null,`${u.place}위 · ${u.name}`),el('span',null,`${u.plays}회`));row.append(h,el('div','sub',u.games.map(g=>`${g.label} ${g.plays}회`).join(' · ')));box.append(row);}
+    if(!r.games.length)box.append(el('div','empty','이번 주 완료된 게임이 없어요.'));
   }
 
   async function rankings(box, redraw) {
@@ -193,8 +204,12 @@
   }
 
   function log(box) {
-    box.append(el('h3',null,'활동 기록'),el('p','note','최근 활동과 유저 대결 결과 · 최신순'));
-    liveLog(box,()=>call({do:'master_activity'}),(list,r)=>{
+    box.append(el('h3',null,'로그'));
+    const tabs=el('div','mtabs'),holder=el('div');box.append(tabs,holder);let stop;
+    const show=scope=>{stop?.();tabs.innerHTML='';holder.innerHTML='';
+    for(const [k,label] of [['activity','일반 활동'],['pvp','유저 대결']])tabs.append(el('button',scope===k?'on':'',label,()=>show(k)));
+    holder.append(el('p','note',scope==='pvp'?'유저 대결 · 야차 · 최신순':'가입·아이템 지급 등 활동 · 최신순'));
+    stop=liveLog(holder,()=>call({do:'master_activity',scope}),(list,r)=>{
       list.innerHTML='';
       if (!r.logs.length) return list.append(el('div', 'empty', '기록이 없어요.'));
       for (const l of r.logs) {
@@ -213,6 +228,6 @@
         }
         list.append(row);
       }
-    });
+    });};show('activity');
   }
 })();
