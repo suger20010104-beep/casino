@@ -9,7 +9,7 @@
     C.setCleanup(() => { alive = false; });
 
     const quota=el('p','note','딜러전 · 하루 20회 (자정 초기화)');body.append(quota);
-    const updateQuota=q=>{if(q)quota.textContent=q.unlimited?'딜러전 · 무제한권 이용 중':`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음 · 자정 초기화`;};
+    const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''} · 자정 초기화`;};
     const felt = el('div', 'felt bj-dealer-felt'); body.append(felt);
     const dealer = el('div', 'hand'), player = el('div', 'hand');
     const msg = el('div', 'bigmsg', ''); const ctl = el('div');
@@ -86,7 +86,7 @@
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';
       const p = el('div', 'panel'); p.append(el('p', 'note', '딜러와 겨루거나, 다른 유저와 21에 더 가까운 쪽이 판돈을 가져가는 대결을 할 수 있어요.')); body.append(p);
-      body.append(el('button', 'btn red', '딜러와 하기 · 하루 20회', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인) · 무제한', lobby));
+      body.append(el('button', 'btn red', '딜러와 하기 · 기본 하루 20회', () => dealer(() => { C.setCleanup(null); open(); })), el('button', 'btn', '유저와 하기 (2~4인) · 무제한', lobby));
     }
     function lobby(notice) {
       body.innerHTML = '';

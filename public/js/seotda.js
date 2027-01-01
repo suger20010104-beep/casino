@@ -58,7 +58,7 @@
       if (stop) { stop(); stop = null; }
       body.innerHTML = '';
       const p = el('div', 'panel'); p.append(el('p', 'note', '화투 두 장 중 한 장은 모두에게 보여요.\n패 한 장은 한 판에 한 번 교환할 수 있어요.\n패를 보고 승부할지 다이할지 골라요.')); body.append(p);
-      body.append(el('button', 'btn red', '딜러와 하기 · 하루 20회', dealer), el('button', 'btn', '유저와 하기 (2~4인) · 무제한', lobby), guide());
+      body.append(el('button', 'btn red', '딜러와 하기 · 기본 하루 20회', dealer), el('button', 'btn', '유저와 하기 (2~4인) · 무제한', lobby), guide());
     }
     function lobby(notice) {
       body.innerHTML = '';
@@ -103,7 +103,7 @@
       body.innerHTML = '';
       let busy = false;
       const quota=el('p','note','딜러전 · 하루 20회 (자정 초기화)');body.append(quota);
-      const updateQuota=q=>{if(q)quota.textContent=q.unlimited?'딜러전 · 무제한권 이용 중':`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음 · 자정 초기화`;};
+      const updateQuota=q=>{if(q)quota.textContent=`딜러전 · 오늘 ${q.remaining}/${q.limit}회 남음${q.passActive?' · 이용권 +10회':''} · 자정 초기화`;};
       const felt = el('div', 'felt sd-dealer-felt'), dl = el('div', 'prow'), pl = el('div', 'prow me'), msg = el('div', 'bigmsg', ''), ctl = el('div');
       body.append(felt, ctl, guide()); felt.append(dl, msg, pl);
       const show = (row, name, cards, label, hw) => { row.innerHTML = ''; const lab = el('div', 'lab'); lab.append(el('span', null, name), el('b', null, label || '')); const c = el('div', 'cards'); cards.forEach(x => c.append(C.hwatu(x))); row.append(lab, c); };

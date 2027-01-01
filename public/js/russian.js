@@ -76,7 +76,7 @@
       p.append(el('p', 'note', '6칸 중 한 칸이 꽝이에요.\n번갈아 방아쇠를 당기고, 걸린 쪽이 져요.'));
       const st = await C.api({ do: 'rd_status' }).catch(() => null);
       if (!alive) return;
-      const left = st?.unlimited ? '무제한' : st ? st.remaining+'번 남음' : '?';
+      const left = st ? st.remaining+'번 남음' : '?';
       body.append(el('button', 'btn red', `딜러와 하기 · 3배 (오늘 ${left})`, () => dealer(st)));
       body.append(el('button', 'btn', '유저와 하기 (2~3인)', pvp));
     }

@@ -39,8 +39,8 @@
       const t=new Date(status.nextChangeAt+9*3600e3),h=t.getUTCHours();
       until=' · '+(['일','월','화','수','목','금','토'][t.getUTCDay()])+'요일 '+(h<12?'오전 ':'오후 ')+(h%12||12)+'시까지';
     }
-    box.textContent=open?(fullDay?'● 24시간 영업 중':'● 영업 중')+until:pass?'● 무제한권 이용 중 · 영업시간 외 게임 가능':'● 영업 종료 · 오늘 오후 5시에 다시 열어요';
-    if(detail)detail.textContent=scheduleText+(open?'':pass?' · 영업시간 외 유저 대결은 모든 참가자의 무제한권이 필요해요.':' · 무제한권 사용 시 새 게임 가능. 진행 중인 판은 마무리할 수 있어요.');
+    box.textContent=open?(fullDay?'● 24시간 영업 중':'● 영업 중')+until:pass?'● 24시간 이용권 이용 중 · 영업시간 외 게임 가능':'● 영업 종료 · 오늘 오후 5시에 다시 열어요';
+    if(detail)detail.textContent=scheduleText+(open?'':pass?' · 영업시간 외 유저 대결은 모든 참가자의 24시간 이용권이 필요해요.':' · 24시간 이용권 사용 시 새 게임 가능. 진행 중인 판은 마무리할 수 있어요.');
   };
   function lobby(v) {
     const hero = el('section', 'hero noir-hero');
