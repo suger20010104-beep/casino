@@ -33,14 +33,14 @@
     }
     panel.append(list);if(onToggle)panel.addEventListener?.('toggle',()=>onToggle(panel.open));return panel;
   }
-  function open(){
+  function open(duel=false,targetId=null){
     const body=C.gameFrame('저주탄 룰렛');body.className+=' curse-gothic';
     const hero=el('div','hero curse-lobby-hero');hero.append(el('b',null,'저주탄 룰렛'),el('p',null,'유저 2~3인 · 전략 대결 · 생명력 3칸'));
     body.append(hero,catalog(true),rulePanel());
     const inner=el('div');body.append(inner);
     let stop=null;
     C.setCleanup(()=>stop?.());
-    stop=C.roomLobby(inner,'curse',room=>{stop?.();play(room);});
+    stop=C.roomLobby(inner,'curse',room=>{stop?.();play(room);},null,targetId);
   }
   function play(room){
     let catalogOpen=false, previousHp=null, previousAngle=null, previousTurnNo=null;

@@ -139,7 +139,7 @@
       const inner = el('div'); body.append(inner);
       lobbyStop = C.roomLobby(inner, 'rr', room => {
         lobbyStop = null; roomPlay(room);
-      }, duelId ? '야차 상대가 준비하면 게임판이 표시돼요.' : null, duelId);
+      }, null, duelId);
       const legacy = el('button', 'btn ghost', '이전 도전 내역', () => {
         if (lobbyStop) { lobbyStop(); lobbyStop = null; }
         legacyPvp();

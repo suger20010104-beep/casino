@@ -186,3 +186,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
  .noir-hours .note{font-size:10px}
  .noir-games-head{margin-bottom:6px}
 }
+
+.rank .nm{white-space:normal;overflow-wrap:anywhere;line-height:1.35}.request-popup .rowbtn{flex-wrap:wrap}.shop-editor input.shop-select{width:100%;min-width:0}
+
+.m-live-controls{flex-wrap:wrap;align-items:center}
+.m-live-controls .note{font-size:11px;flex:1;text-align:right;overflow-wrap:anywhere}
+.m-live-content .m-pvp-log{padding:10px 12px;margin:8px 0;border:1px solid var(--noir-edge);border-radius:8px;background:var(--noir-surface)}
+.m-pvp-player{margin-top:7px;padding-top:7px;border-top:1px solid var(--noir-edge)}
+.m-pvp-log .sub{font-size:12px;color:var(--noir-dim);margin:4px 0;overflow-wrap:anywhere}
+
+.m-gift-panel{border-top:1px solid var(--noir-edge);padding-top:12px;margin-top:12px;display:grid;gap:8px}
+.m-gift-fields{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px}
+.m-gift-fields select,.m-gift-fields input{width:100%;min-width:0;border:1px solid var(--noir-edge);border-radius:7px;background:var(--user-bg);color:var(--user-text);padding:8px;font:inherit;min-height:38px}
+.m-gift-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.m-gift-actions .btn{min-width:0;white-space:normal;margin:0;padding:7px 5px}
+.m-gift-status{margin:0!important;min-height:1em}

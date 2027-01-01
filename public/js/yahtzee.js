@@ -17,6 +17,7 @@
   // 닫기 버튼: 1인 판은 두 번 눌러야 포기(건 칩을 잃음), 대결은 잠시 나가기(5분 안에 돌아와야 함)
   xbtn().addEventListener('click', () => {
     if (solo) {
+      if (solo.done || solo.settling) return;
       const b = xbtn();
       if (!solo.sure) { solo.sure = setTimeout(() => { if (solo) { solo.sure = 0; b.textContent = '포기하고 나가기'; } }, 4000); b.textContent = '정말요? 칩을 잃어요'; return; }
       return soloEnd(true);
@@ -29,8 +30,9 @@
     if (!fromFrame(e)) return;
     const d = e.data;
     if (solo) {
+      if (solo.done || solo.settling) return;
       if (d.yzForfeit) return soloEnd(true);
-      if (typeof d.yz === 'number' && Array.isArray(d.s)) { solo.total = d.yz; solo.s = d.s; if (d.done && !solo.done) { solo.done = true; setTimeout(() => soloEnd(false), 1800); } }
+      if (typeof d.yz === 'number' && Array.isArray(d.s)) { solo.total = d.yz; solo.s = d.s; if (d.done && !solo.done) { solo.done = true; clearTimeout(solo.sure); xbtn().textContent = '결과 정산 중…'; setTimeout(() => soloEnd(false), Math.max(1800, solo.startedAt + 25100 - Date.now())); } }
       return;
     }
     if (vs) {
@@ -43,16 +45,17 @@
   // ── 1인 ──
   async function soloStart(n, back) {
     try { await C.api({ do: 'yzs_start', bet: n }); } catch (e) { return C.toast(e.message); }
-    solo = { bet: n, total: 0, s: null, done: false, sure: 0, back };
+    solo = { bet: n, total: 0, s: null, done: false, sure: 0, startedAt: Date.now(), settling: false, back };
     show('/yahtzee.html?solo=1&v=mobile1', '포기하고 나가기');
   }
   async function soloEnd(forfeit) {
-    const y = solo; if (!y) return;
-    clearTimeout(y.sure); solo = null;
+    const y = solo; if (!y || y.settling || (forfeit && y.done)) return;
+    clearTimeout(y.sure); y.settling = true;
     let r;
     try { r = await C.api({ do: 'yzs_end', s: y.s, forfeit: !!forfeit || !y.done }); } catch (e) { hide(); C.toast(e.message); return y.back(); }
-    const t = r.forfeit ? 0 : r.total;
-    const text = r.result === 'win' ? `야추 ${t}점!\n${won(r.payout)} 지급 (${r.boosted?'이벤트 적용':'2배'})\n순이익 +${won(r.net)}` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (forfeit ? `포기했어요…\n−${won(Math.abs(r.net??-y.bet))}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(Math.abs(r.net??-y.bet))}`);
+    const t = r.total;
+    solo = null;
+    const text = r.result === 'win' ? `야추 ${t}점!\n${won(r.payout)} 지급 (${r.boosted?'이벤트 적용':'2배'})\n순이익 +${won(r.net)}` : r.result === 'push' ? `야추 ${t}점!\n건 ${won(y.bet)}을 돌려받아요.` : (r.forfeit ? `${forfeit ? '포기했어요…' : '정상 종료 점수 확인에 실패했어요.'}\n−${won(Math.abs(r.net??-y.bet))}` : `야추 ${t}점…\n270점이 안 됐어요.\n−${won(Math.abs(r.net??-y.bet))}`);
     C.sfx(r.result === 'win' ? 'jackpot' : r.result === 'push' ? 'chip' : 'lose'); if (r.result === 'win') C.confetti(50);
     result(text, y.back);
   }
@@ -117,7 +120,7 @@
   }
 
   // ── 메뉴 ──
-  function open(duel = false) {
+  function open(duel = false, targetId = null) {
     const body = C.gameFrame('야추');
     let stopLobby = null;
     C.setCleanup(() => { if (stopLobby) stopLobby(); if (solo || vs) { clearTimeout(vs && vs.timer); hide(); } });
@@ -138,7 +141,7 @@
     function lobby(notice) {
       body.innerHTML = '';
       const inner = el('div'); body.append(inner);
-      stopLobby = C.roomLobby(inner, 'yz', room => { stopLobby = null; vsStart(room, () => lobby()); }, typeof notice === 'string' ? notice : '');
+      stopLobby = C.roomLobby(inner, 'yz', room => { stopLobby = null; vsStart(room, () => lobby()); }, typeof notice === 'string' ? notice : '',targetId);
       body.append(el('button', 'btn ghost', '뒤로', menu));
     }
   }

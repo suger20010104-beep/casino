@@ -77,7 +77,7 @@
     }
     betScreen();lock();sync().finally(ready); // 조회가 끝나기 전에 중복 시작하지 않음
   }
-  function open(duel = false) {
+  function open(duel = false, targetId = null) {
     const body = C.gameFrame('블랙잭');
     let stop = null;
     C.setCleanup(() => { if (stop) stop(); });
@@ -91,7 +91,7 @@
     function lobby(notice) {
       body.innerHTML = '';
       const inner = el('div'); body.append(inner);
-      stop = C.roomLobby(inner, 'bj', room => { stop = null; C.bjPvp(room, () => { C.setCleanup(null); open(); }); }, typeof notice === 'string' ? notice : '');
+      stop = C.roomLobby(inner, 'bj', room => { stop = null; C.bjPvp(room, () => { C.setCleanup(null); open(); }); }, typeof notice === 'string' ? notice : '',targetId);
       body.append(el('button', 'btn ghost', '뒤로', menu));
     }
   }

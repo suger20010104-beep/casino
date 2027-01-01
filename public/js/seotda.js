@@ -49,7 +49,7 @@
     return panel;
   }
 
-  function open(duel = false) {
+  function open(duel = false, targetId = null) {
     const body = C.gameFrame('섯다');
     let stop = null;
     C.setCleanup(() => { if (stop) stop(); });
@@ -63,7 +63,7 @@
     function lobby(notice) {
       body.innerHTML = '';
       const inner = el('div'); body.append(inner);
-      stop = C.roomLobby(inner, 'sd', room => { stop = null; C.pvpRoom && roomPlay(room); }, typeof notice === 'string' ? notice : '');
+      stop = C.roomLobby(inner, 'sd', room => { stop = null; C.pvpRoom && roomPlay(room); }, typeof notice === 'string' ? notice : '',targetId);
       body.append(el('button', 'btn ghost', '뒤로', menu), guide());
     }
     function roomPlay(room) {

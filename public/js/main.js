@@ -51,7 +51,7 @@
     brand.append(copy,seal);
     const hours=el('div','noir-hours');const label=el('b');label.id='casinoHours';const detail=el('p','note');detail.id='casinoHoursDetail';hours.append(label,detail);
     hero.append(brand,hours);v.append(hero);C.updateHours();
-    if(C.duelLobby)v.append(C.duelLobby());
+    if(C.duelLobby)v.append(C.duelLobby());if(C.requestLobby)v.append(C.requestLobby());
     const gameHead=el('div','noir-games-head');gameHead.append(el('h2','title','게임 선택'),el('span',null,'9개 게임'));v.append(gameHead);
     const grid = el('div', 'games');
     ORDER.forEach(id => {
@@ -86,7 +86,7 @@
     C.showTab('lobby');
     if(fresh)installPrompt();
     clearInterval(poll);
-    poll = setInterval(async () => { try { const me = await C.api({ do: 'me' }); $('#dailyDot').hidden = me.daily.claimed; } catch {} }, 20000);
+    poll = setInterval(async () => { try { const me = await C.api({ do: 'me' }); $('#dailyDot').hidden = me.daily.claimed; } catch {} }, 10000);
   }
 
   C.onLogout = msg => {

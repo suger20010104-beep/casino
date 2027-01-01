@@ -47,7 +47,7 @@
       prompt = el('dialog', 'room-start-dialog');
       promptedRoom = r.id;
       const title = el('h3', '', full ? '인원이 다 찼어요. 시작할까요?' : '상대방이 들어왔어요. 시작할까요?');
-      const count = el('p', 'note', `${NAME[game]} · ${r.players.length}/${MAX[game]}명\n${r.players.map(C.displayName).join(', ')}`);
+      const count = el('p', 'note', `${NAME[game]} · ${r.players.length}/${r.private?2:MAX[game]}명\n${r.players.map(C.displayName).join(', ')}`);
       const actions = el('div', 'rowbtn');
       actions.append(el('button', 'btn', '시작하기', () => startRoom(r)), el('button', 'btn ghost', '더 기다리기', dismiss));
       prompt.append(title, count, actions);
@@ -72,7 +72,7 @@
         return;
       }
       const joined = !prev || names.some(n => !prev.includes(n));
-      const full = MAX[game] > 2 && names.length === MAX[game];
+      const full = (r.private?names.length===2:MAX[game] > 2 && names.length === MAX[game]);
       if (joined) notifyReady(r, full);
       else if (promptedRoom === r.id && prev?.length !== names.length) notifyReady(r, full, false);
     }
@@ -110,7 +110,7 @@
           if (r.status === 'done' || r.status === 'cancel' || leftEarly) { ROSTERS.delete(r.id); if (promptedRoom === r.id) dismiss(); await settle(r); continue; }
           checkRoster(r);
           const row = el('div', 'room'), tx = el('div', 'tx');
-          tx.append(el('b', null, `${r.forced?'⚔️ 야차 · ':''}${C.displayName(r.host)}님의 방 · 배팅 ${won(r.bet)}`), el('span', null, r.status === 'wait' ? `${r.players.map(C.displayName).join(', ')} (${r.players.length}/${MAX[game]})` : '진행 중'));
+          tx.append(el('b', null, `${r.forced?'⚔️ 야차 · ':r.private?'비공개 · ':''}${C.displayName(r.host)}님의 방 · 배팅 ${won(r.bet)}`), el('span', null, r.status === 'wait' ? `${r.players.map(C.displayName).join(', ')} (${r.players.length}/${r.private?2:MAX[game]})` : '진행 중'));
           row.append(tx);
           if (r.status === 'play') { row.append(el('button', 'btn small', '입장', () => { entered.add(r.id); stop(); onEnter(r); })); if ((!targetId||r.id===targetId) && !entered.has(r.id) && r.starts_in !== undefined) { /* 한 번은 자동으로 들어감 */ entered.add(r.id); stop(); onEnter(r); return; } }
           else if(r.forced){
@@ -121,7 +121,7 @@
             if (r.host === r.me && r.players.length >= 2) {
               const go = el('button', 'btn small', '시작하기', () => startRoom(r));
               go.disabled = starting.has(r.id)||restricted; row.append(go);
-              tx.append(el('span', 'room-ready', r.players.length === MAX[game] ? '인원이 다 찼어요!' : '시작할 수 있어요!'));
+              tx.append(el('span', 'room-ready', r.players.length === (r.private?2:MAX[game]) ? '인원이 다 찼어요!' : '시작할 수 있어요!'));
             } else tx.append(el('span', 'room-waiting', r.host === r.me ? '참가자를 기다리는 중' : '방장이 시작할 때까지 기다려 주세요.'));
             row.append(el('button', 'btn small ghost', r.host === r.me ? '닫기' : '나가기', async () => { try { await C.api({ do: 'gm_leave', id: r.id }); await settleLater(r); load(); } catch (e) { C.toast(e.message); } }));
           }

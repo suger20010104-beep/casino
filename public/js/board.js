@@ -41,6 +41,7 @@
 
   const emojis=['👑','💎','🌙','⭐','✨','🔥','🖤','💜','💖','🌹','🦋','🐈‍⬛','🐱','🐶','🦊','🐺','🐻','🐰','🐹','🐥','🦦','🐉','🦅','🦉','🐍','🦈','🍀','🍒','🍓','🍋','🎀','🎲','🎰','🃏','⚡','🕯️','🎵','☠️','👻','🔮','🧸','🍷'];
   const display=name=>C.displayName?.(name)??name;
+  const rankName=u=>(u.contractOwner?u.contractOwner+' 주인님 노예 ':'')+(u.emoji?u.emoji+' '+u.name:display(u.name));
   const colorName=(node,color)=>{if(typeof color==='string'&&/^#[0-9a-f]{6}$/i.test(color))node.style.color=color;return node;};
   function emojiPanel(view,r,select){
     const b=r.rankEmoji;if(!b?.eligible)return;
@@ -54,7 +55,7 @@
   }
   function winnerLabel(winner){
     if(!winner||winner.hidden)return el('b',null,winner?'이번 주 1등 · 비공개':'이번 주 랭킹 확정');
-    const label=el('b',null,'이번 주 1등 · ');label.append(colorName(el('span',null,display(winner.name)),winner.color));return label;
+    const label=el('b',null,'이번 주 1등 · ');label.append(colorName(el('span',null,rankName(winner)),winner.color));return label;
   }
   function paintRanking(view, r,select) {
     view.innerHTML = ''; view.append(el('h2', 'title', '랭킹 · 보유 칩'));
@@ -83,7 +84,7 @@
     r.board.forEach((u, i) => {
       const place = u.place ?? i + 1;
       const row = el('div', 'rank' + (mine.rank === place && u.name === mine.name ? ' me' : ''));
-      row.append(el('div', 'no', place < 4 ? ['♛', '♕', '♗'][place - 1] : String(place)), colorName(el('div', 'nm', u.emoji ? u.emoji+' '+u.name : display(u.name)),u.color), el('div', 'v', won(u.chips)));
+      row.append(el('div', 'no', place < 4 ? ['♛', '♕', '♗'][place - 1] : String(place)), colorName(el('div', 'nm', rankName(u)),u.color), el('div', 'v', won(u.chips)));
       view.append(row);
     });
     if (!r.board.length) view.append(el('div', 'empty', '아직 아무도 없어요.'));
@@ -140,7 +141,7 @@
       if(r.ownHidden)view.append(el('p','note','내 랭킹 숨기기 적용 중'));
       for(const u of r.board){
         const card=el('div','king-card'),row=el('div','rank'+(u.name===C.state.name?' me':''));
-        row.append(el('div','no',u.place<4?['♛','♕','♗'][u.place-1]:String(u.place)),colorName(el('div','nm',display(u.name)),u.color),el('div','v',`총 ${u.plays}회`));
+        row.append(el('div','no',u.place<4?['♛','♕','♗'][u.place-1]:String(u.place)),colorName(el('div','nm',rankName(u)),u.color),el('div','v',`총 ${u.plays}회`));
         const games=el('div','king-games');for(const g of u.games)games.append(el('div',null,`${g.label} ${g.plays}회`));
         card.append(row,games);view.append(card);
       }
